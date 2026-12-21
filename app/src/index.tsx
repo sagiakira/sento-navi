@@ -1,4 +1,5 @@
 import { Hono, type Context } from 'hono';
+import { admin } from './admin/app';
 import { LIST_TTL_SECONDS, cached } from './lib/cache';
 import { jstClock, weekdayOf, type Clock } from './lib/hours';
 import { loadList, loadPrefectures, toCards } from './lib/list';
@@ -7,7 +8,7 @@ import { loadSento } from './lib/sento';
 import { SentoPage } from './views/SentoPage';
 import { PrefPage, TopPage } from './views/search';
 
-type Env = { Bindings: { DB: D1Database; ALLOW_DEBUG_CLOCK?: string } };
+type Env = { Bindings: { DB: D1Database; ALLOW_DEBUG_CLOCK?: string; DEV_SHOW_CODE?: string } };
 
 const app = new Hono<Env>();
 const originOf = (c: Context<Env>) => new URL(c.req.url).origin;
@@ -20,10 +21,13 @@ function clockOf(c: Context<Env>): Clock {
 
 const prefectures = (c: Context<Env>) => cached('prefectures', () => loadPrefectures(c.env.DB));
 
+// 運営管理画面（都道府県ページの /:slug より前に置く）
+app.route('/admin', admin);
+
 app.get('/', async (c) => c.html(<TopPage prefectures={await prefectures(c)} origin={originOf(c)} locate />));
 app.get('/all', async (c) => c.html(<TopPage prefectures={await prefectures(c)} origin={originOf(c)} locate={false} />));
 
-app.get('/robots.txt', (c) => c.text(`User-agent: *\nAllow: /\nSitemap: ${originOf(c)}/sitemap.xml\n`));
+app.get('/robots.txt', (c) => c.text(`User-agent: *\nDisallow: /admin\nAllow: /\nSitemap: ${originOf(c)}/sitemap.xml\n`));
 
 app.get('/sitemap.xml', async (c) => {
   const published = (await prefectures(c)).filter((p) => p.is_published);

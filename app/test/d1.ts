@@ -13,11 +13,25 @@ export function createDb(): DatabaseSync {
 }
 
 export function asD1(db: DatabaseSync): D1Database {
-  const statement = (sql: string, args: (string | number)[]) => ({
-    bind: (...next: (string | number)[]) => statement(sql, next),
+  type Statement = { run: () => Promise<unknown>; runSync: () => void };
+  const statement = (sql: string, args: (string | number | null)[]) => ({
+    bind: (...next: (string | number | null)[]) => statement(sql, next),
     all: async () => ({ results: db.prepare(sql).all(...args) }),
+    first: async () => db.prepare(sql).get(...args) ?? null,
+    run: async () => db.prepare(sql).run(...args),
+    runSync: () => void db.prepare(sql).run(...args),
   });
-  return { prepare: (sql: string) => statement(sql, []) } as unknown as D1Database;
+  const batch = async (statements: Statement[]) => {
+    db.exec('BEGIN');
+    try {
+      for (const s of statements) s.runSync();
+      db.exec('COMMIT');
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  };
+  return { prepare: (sql: string) => statement(sql, []), batch } as unknown as D1Database;
 }
 
 export function createSampleDb(): DatabaseSync {

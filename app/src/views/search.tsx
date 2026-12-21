@@ -14,7 +14,7 @@ const FILTERS = [
 ] as const;
 const SORTS = [['near', '近い順'], ['rec', 'おすすめ順'], ['price', '料金が安い順'], ['late', '遅くまで営業']] as const;
 const TAGS = [['sauna', 'サウナ'], ['cold', '水風呂'], ['outdoor', '露天風呂'], ['parking', '駐車場'], ['towel', 'レンタルタオル'], ['late', '深夜営業'], ['pub', '公営']] as const;
-const LABEL = { open: '今営業中', outside: '営業時間外', closed: '本日定休日', temporary: '臨時休業' } as const;
+const LABEL = { open: '今営業中', outside: '営業時間外', closed: '本日定休日', temporary: '臨時休業', unknown: '時間未登録' } as const;
 
 const Layout: FC<PropsWithChildren<{ title: string; description: string; canonical: string; jsonld?: unknown }>> = (p) => (
   <html lang="ja">

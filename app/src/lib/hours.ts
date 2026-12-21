@@ -7,7 +7,7 @@ export type HoursInput = {
   temporaryClosures: ReadonlySet<string>;
 };
 export type Clock = { date: string; minutes: number };
-export type Status = 'open' | 'outside' | 'closed' | 'temporary';
+export type Status = 'open' | 'outside' | 'closed' | 'temporary' | 'unknown';
 export type Range = { open: string; close: string };
 
 const HOLIDAY = 7;
@@ -68,6 +68,7 @@ function span(r: Range): [number, number] {
 
 export function judge(clock: Clock, input: HoursInput): { status: Status; today: Range | null } {
   if (input.temporaryClosures.has(clock.date)) return { status: 'temporary', today: null };
+  if (!input.rows.length) return { status: 'unknown', today: null };
 
   const today = rangeOn(clock.date, input);
   if (today) {

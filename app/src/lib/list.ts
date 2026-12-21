@@ -80,7 +80,7 @@ export function toCards(data: ListData, clock: Clock): Card[] {
     return {
       id: r.id, name: r.name, municipality: r.municipality, lat: r.lat, lng: r.lng, isSuper: r.category === 'super_sento',
       status, open: status === 'open',
-      hours: status === 'temporary' ? '臨時休業' : today ? `${today.open}〜${today.close}` : '本日定休日',
+      hours: status === 'temporary' ? '臨時休業' : status === 'unknown' ? '営業時間は未登録' : today ? `${today.open}〜${today.close}` : '本日定休日',
       price: (weekend ? r.holiday_adult : r.weekday_adult) ?? r.adult_price,
       closeAt, walk: r.walk,
       sauna: !!r.sauna, cold: !!r.cold, outdoor: !!r.outdoor, parking: !!r.parking, towel: !!r.towel,

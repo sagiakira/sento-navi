@@ -56,4 +56,8 @@ ins('notices', { id: 'n2', sento_id: 'umenoyu', title: '露天風呂を改修し
 ].forEach(([event_date, event_end_date, start_time, end_time, category, title, fee_text, reservation_note, detail], i) =>
   ins('events', { id: `e${i + 1}`, sento_id: 'umenoyu', title, event_date, event_end_date, start_time, end_time, category, fee_text, detail, reservation_required: reservation_note ? 1 : 0, reservation_note }));
 
+// 開発用の運営アカウント（本番には入れない）
+ins('owner_accounts', { id: 'dev-admin', phone: '09000000000', role: 'admin', display_name: '開発用の管理者' });
+ins('owner_accounts', { id: 'dev-staff', phone: '09000000001', role: 'staff', display_name: '開発用のスタッフ' });
+
 writeFileSync(new URL('sample.sql', import.meta.url), out.join('\n') + '\n');

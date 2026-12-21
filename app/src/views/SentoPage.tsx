@@ -6,7 +6,7 @@ import { Calendar, DOW, md, withClosures } from './calendar';
 import { JsonLd } from './jsonld';
 import { CSS, THEMES } from './style';
 
-const STATUS: Record<Status, string> = { open: '本日営業中', outside: '営業時間外', closed: '本日定休日', temporary: '臨時休業' };
+const STATUS: Record<Status, string> = { open: '本日営業中', outside: '営業時間外', closed: '本日定休日', temporary: '臨時休業', unknown: '営業時間未登録' };
 const SAUNAS = [['hot', '高温サウナ', '80〜100℃'], ['low', '低温サウナ', '50〜70℃'], ['mist', 'ミストサウナ', '40〜50℃']] as const;
 
 const yen = (n: unknown) => (typeof n === 'number' ? `${n.toLocaleString('ja-JP')}円` : '—');
@@ -27,6 +27,7 @@ const Card: FC<PropsWithChildren<{ title: string }>> = ({ title, children }) => 
 function hoursTable(d: SentoData): [string, string][] {
   const of = (w: number) => rangeOf(d.hours.find((r) => r.weekday === w));
   const first = (days: number[]) => days.map(of).find((r) => r) ?? null;
+  if (!d.hours.length) return [['営業時間', '未登録'], ['定休日', d.sento.closed_days ?? '未登録']];
   const rows: [string, string][] = d.sento.hours_mode === 'daily'
     ? [1, 2, 3, 4, 5, 6, 0].map((w) => [`${DOW[w]}曜`, hm(of(w))])
     : [['平日', hm(first([1, 2, 3, 4, 5]))], ['土日祝', hm(first([6, 0]))]];
@@ -76,7 +77,7 @@ export const SentoPage: FC<{ data: SentoData; clock: Clock; month: string; origi
   const map = s.lat != null && s.lng != null ? `https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lng}#map=17/${s.lat}/${s.lng}` : null;
   const upcoming = d.closures.filter((x) => x >= clock.date);
   const statusBadge = <span class={status === 'open' && !shut ? 'status open' : 'status'}>{shut ? '閉店' : STATUS[status]}</span>;
-  const todayText = status === 'temporary' ? '臨時休業' : today ? hm(today) : '本日定休日';
+  const todayText = status === 'temporary' ? '臨時休業' : status === 'unknown' ? '未登録' : today ? hm(today) : '本日定休日';
 
   const url = `${origin}/sento/${encodeURIComponent(s.id)}`;
   // 今日以降の公開中・中止のイベント（schema.org Event）
@@ -132,9 +133,9 @@ export const SentoPage: FC<{ data: SentoData; clock: Clock; month: string; origi
             <div class="quick"><div class="box">
               <div class="day">{md(clock.date)}（{DOW[weekdayOf(clock.date)]}{d.holidays.has(clock.date) ? `・${d.holidays.get(clock.date)}` : ''}）<span class="kind m-only">{weekend ? '土日祝' : '平日'}</span></div>
               <div><small>本日の営業時間</small><b>{todayText}</b></div>
-              <div><small>定休日</small><b>{s.closed_days ?? 'なし'}</b></div>
+              <div><small>定休日</small><b>{s.closed_days ?? (d.hours.length ? 'なし' : '未登録')}</b></div>
               <div><small>大人料金（{weekend ? '土日祝' : '平日'}）</small><b>{yen(price(weekend ? 'holiday' : 'weekday')?.adult)}</b></div>
-              <div><small>サウナ追加料金（最安）</small><b>{minFee == null ? 'なし' : minFee === 0 ? '無料' : yen(minFee)}</b></div>
+              <div><small>サウナ追加料金（最安）</small><b>{!d.saunas.length ? '未登録' : minFee == null ? 'なし' : minFee === 0 ? '無料' : yen(minFee)}</b></div>
             </div></div>
           )}
 
@@ -156,7 +157,7 @@ export const SentoPage: FC<{ data: SentoData; clock: Clock; month: string; origi
           <Section id="equipment" en="EQUIPMENT" title="設備・サービス">
             <div class="box">
               <div class="sauna head"><span>サウナ</span><span class="m">男湯</span><span class="f">女湯</span></div>
-              {SAUNAS.map(([type, label, range]) => (
+              {!d.saunas.length ? <div class="note">サウナの情報はまだ登録されていません。</div> : SAUNAS.map(([type, label, range]) => (
                 <div class="sauna">
                   <div><b>{label}</b><span class="range">{range}</span></div>
                   {(['male', 'female'] as const).map((g) => {
@@ -174,7 +175,7 @@ export const SentoPage: FC<{ data: SentoData; clock: Clock; month: string; origi
                   })}
                 </div>
               ))}
-              <div class="note">ロウリュ：{loyly ? (loyly.loyly_schedule ?? '実施あり') : '実施なし'}</div>
+              {d.saunas.length ? <div class="note">ロウリュ：{loyly ? (loyly.loyly_schedule ?? '実施あり') : '実施なし'}</div> : null}
             </div>
             <div class="cards">
               <Card title="浴槽">
@@ -183,25 +184,25 @@ export const SentoPage: FC<{ data: SentoData; clock: Clock; month: string; origi
                 {s.bath_note ? <div>{s.bath_note}</div> : null}
               </Card>
               <Card title="水風呂">
-                <div class="split">
+                {!d.colds.length ? '未登録' : <div class="split">
                   {(['male', 'female'] as const).map((g) => {
                     const x = cold(g);
                     return <div class={g === 'male' ? 'm' : 'f'}>{g === 'male' ? '男湯' : '女湯'}{x ? (x.temperature_c != null ? ` ${x.temperature_c}℃` : ' あり') : ' なし'}</div>;
                   })}
-                </div>
+                </div>}
                 {source === 'groundwater' ? '天然地下水' : source === 'chiller' ? 'チラー（人工冷却）' : ''}
               </Card>
               <Card title="休憩スペース">
-                <div>{am.has_rest_area ? join(am.rest_area_type, am.totonoi_chair_count != null && `ととのいイス${am.totonoi_chair_count}脚`) || 'あり' : 'なし'}</div>
+                <div>{am.has_rest_area ? join(am.rest_area_type, am.totonoi_chair_count != null && `ととのいイス${am.totonoi_chair_count}脚`) || 'あり' : am.has_rest_area === 0 ? 'なし' : '未登録'}</div>
                 {join(am.has_vending_machine && '自販機・ドリンクバー', am.has_food_corner && '食事処・軽食', am.has_massage_chair && 'マッサージ機', am.has_tv_manga_corner && 'テレビ・漫画', am.has_coin_laundry && 'コインランドリー')}
               </Card>
-              <Card title="サロン・サービス">{services.join('／') || 'なし'}</Card>
+              <Card title="サロン・サービス">{services.join('／') || (d.amenities ? 'なし' : '未登録')}</Card>
               <Card title="駐車場">
-                <div>{pk.has_parking ? join(pk.capacity != null && `${pk.capacity}台`, roof, parkingFee) || 'あり' : 'なし'}</div>
+                <div>{pk.has_parking ? join(pk.capacity != null && `${pk.capacity}台`, roof, parkingFee) || 'あり' : pk.has_parking === 0 ? 'なし' : '未登録'}</div>
                 {pk.has_bicycle_parking ? '駐輪場あり' : ''}
               </Card>
               <Card title="決済・レンタル">
-                <div>{join(pay.credit_card_accepted && 'クレジット', ...d.methods) || '現金のみ'}</div>
+                <div>{join(pay.credit_card_accepted && 'クレジット', ...d.methods) || (d.payment ? '現金のみ' : '未登録')}</div>
                 {rt.towel_rental ? <div>タオルレンタル{typeof rt.towel_rental_fee === 'number' ? yen(rt.towel_rental_fee) : 'あり'}</div> : null}
                 {pay.discount_note}
               </Card>
@@ -255,7 +256,7 @@ export const SentoPage: FC<{ data: SentoData; clock: Clock; month: string; origi
           <Section id="access" en="ACCESS" title="アクセス">
             <div class="box pad">
               {s.address}<br />
-              {station}{station ? '／' : ''}{pk.has_parking ? `駐車場${pk.capacity != null ? `${pk.capacity}台` : 'あり'}` : '駐車場なし'}<br />
+              {station}{station ? '／' : ''}{pk.has_parking ? `駐車場${pk.capacity != null ? `${pk.capacity}台` : 'あり'}` : pk.has_parking === 0 ? '駐車場なし' : ''}<br />
               電話：{tel ? <a href={tel}>{s.phone}</a> : '—'}
               {map ? <><br /><a href={map} rel="noopener noreferrer" target="_blank">地図で見る</a></> : null}
             </div>
