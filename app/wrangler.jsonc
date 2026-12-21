@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sento-navi-dev",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-12-01",
+  // 開発用（npm run dev はローカルの DB を使う）
+  "d1_databases": [
+    { "binding": "DB", "database_name": "sento-navi-dev", "database_id": "local-dev", "migrations_dir": "migrations" }
+  ],
+  "env": {
+    // 本番用。database_id は `npx wrangler d1 create sento-navi` の結果に書き換える
+    "production": {
+      "name": "sento-navi",
+      "d1_databases": [
+        { "binding": "DB", "database_name": "sento-navi", "database_id": "REPLACE_WITH_DATABASE_ID", "migrations_dir": "migrations" }
+      ]
+    }
+  }
+}

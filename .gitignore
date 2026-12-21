@@ -6,3 +6,7 @@ tools/shots/*.html
 tools/shots/*.png
 
 node_modules/
+
+# 本番コード
+.wrangler/
+.dev.vars

@@ -904,6 +904,7 @@
           <tr><td class="strong">name / name_kana</td><td class="mono">text</td><td>NOT NULL</td></tr>
           <tr><td>former_names</td><td class="mono">text[]</td><td class="opt"></td></tr>
           <tr><td>description</td><td class="mono">text</td><td class="opt">紹介文。任意</td></tr>
+          <tr><td>bath_note</td><td class="mono">text</td><td class="opt">浴槽の構成が男女で異なる場合の注記。任意</td></tr>
           <tr><td class="strong">municipality / address / postal_code</td><td class="mono">text</td><td>municipality は NOT NULL（階層検索キー）</td></tr>
           <tr><td class="strong">lat / lng</td><td class="mono">real</td><td>公開時は必須（確認中は NULL 可）。(lat, lng) 複合索引で周辺検索（範囲検索）。PostGIS 移行時は <code>location geography(Point,4326)</code> ＋ GiST索引に置き換える</td></tr>
           <tr><td>phone / established_year</td><td class="mono">text / smallint</td><td class="opt"></td></tr>
@@ -943,6 +944,7 @@
           <tr><td>　adult / child / infant</td><td class="mono">integer</td><td>adult は NOT NULL。child（中人）・infant（小人）は任意</td></tr>
           <tr><td>　season_name / season_period</td><td class="mono">text</td><td class="opt">season のみ。名称（例：冬至ゆず湯）と適用期間・日</td></tr>
           <tr><td class="strong">photos</td><td></td><td class="opt">写真素材。1店舗8枚まで。JPEG／PNG／WebP、1枚5MBまで。端末側で長辺1600pxに縮小してからアップロードする（サーバーでは形式・サイズ・枚数を確認する）</td></tr>
+          <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
           <tr><td>　sento_id / url</td><td class="mono">uuid / text</td><td>NOT NULL</td></tr>
           <tr><td>　caption / sort_order / uploaded_at</td><td class="mono">text / smallint / timestamptz</td><td class="opt"></td></tr>
           <tr><td class="strong">events</td><td></td><td class="opt">イベント（カレンダー表示・詳細ビューの元データ）</td></tr>
