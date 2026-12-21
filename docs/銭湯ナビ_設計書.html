@@ -1,0 +1,1490 @@
+<title>銭湯ナビ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F7F1E6;
+    --surface:#FFFFFF;
+    --surface-2:#EFE5D2;
+    --ink:#221F1A;
+    --ink-soft:#5B5648;
+    --ink-faint:#8C8674;
+    --accent:#C1442C;
+    --accent-ink:#FFF7EF;
+    --accent-2:#1D6660;
+    --line:#E1D5B8;
+    --line-strong:#CBB98F;
+    --shadow: 0 1px 2px rgba(33,25,10,0.06), 0 8px 24px -12px rgba(33,25,10,0.18);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#14181B;
+      --surface:#1B2024;
+      --surface-2:#20262A;
+      --ink:#EFE8D8;
+      --ink-soft:#AFA895;
+      --ink-faint:#7C7666;
+      --accent:#E27249;
+      --accent-ink:#1B0F09;
+      --accent-2:#48A99C;
+      --line:#2B3237;
+      --line-strong:#3A4249;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 28px -12px rgba(0,0,0,0.5);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#14181B;
+    --surface:#1B2024;
+    --surface-2:#20262A;
+    --ink:#EFE8D8;
+    --ink-soft:#AFA895;
+    --ink-faint:#7C7666;
+    --accent:#E27249;
+    --accent-ink:#1B0F09;
+    --accent-2:#48A99C;
+    --line:#2B3237;
+    --line-strong:#3A4249;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 28px -12px rgba(0,0,0,0.5);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;
+    font-size:16px;
+    line-height:1.8;
+    -webkit-font-smoothing:antialiased;
+  }
+  .page{
+    max-width:840px;
+    margin:0 auto;
+    padding:64px 24px 120px;
+  }
+  h1,h2,h3{
+    font-family:"Shippori Mincho",serif;
+    font-weight:700;
+    text-wrap:balance;
+    color:var(--ink);
+    margin:0;
+  }
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-size:12.5px;
+    font-weight:700;
+    letter-spacing:.14em;
+    color:var(--accent);
+    margin:0 0 10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:16px;height:1px;
+    background:var(--accent);
+    display:inline-block;
+  }
+
+  /* header */
+  header.hero{
+    border-bottom:1px solid var(--line);
+    padding-bottom:40px;
+    margin-bottom:52px;
+  }
+  header.hero .meta{
+    font-size:13px;
+    color:var(--ink-faint);
+    letter-spacing:.04em;
+    margin-bottom:18px;
+  }
+  header.hero h1{
+    font-size:44px;
+    line-height:1.25;
+    letter-spacing:.02em;
+  }
+  header.hero .kana{
+    display:block;
+    font-family:"Zen Kaku Gothic New",sans-serif;
+    font-size:13px;
+    font-weight:500;
+    color:var(--ink-faint);
+    letter-spacing:.18em;
+    margin-bottom:6px;
+  }
+  header.hero .tagline{
+    margin-top:14px;
+    font-size:17px;
+    color:var(--ink-soft);
+    max-width:32em;
+  }
+  .chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:26px;
+  }
+  .chip{
+    font-size:13px;
+    color:var(--ink-soft);
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    padding:6px 14px;
+    border-radius:999px;
+  }
+
+  section{margin:0 0 56px;}
+  section > h2{
+    font-size:26px;
+    margin-bottom:16px;
+  }
+  section > p.lead{
+    color:var(--ink-soft);
+    max-width:58ch;
+    margin:0 0 20px;
+  }
+  section p{margin:0 0 14px;max-width:62ch;}
+  section p:last-child{margin-bottom:0;}
+
+  .grid2{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+  }
+  @media (max-width:640px){ .grid2{grid-template-columns:1fr;} }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:22px 24px;
+    box-shadow:var(--shadow);
+  }
+  .card h3{
+    font-size:17px;
+    margin-bottom:8px;
+    color:var(--accent-2);
+  }
+  .card p{font-size:14.5px;color:var(--ink-soft);margin:0;max-width:none;}
+
+  .phase-list{
+    display:flex;
+    flex-direction:column;
+    gap:0;
+    border-top:1px solid var(--line);
+  }
+  .phase{
+    display:grid;
+    grid-template-columns:120px 1fr;
+    gap:24px;
+    padding:22px 0;
+    border-bottom:1px solid var(--line);
+  }
+  @media (max-width:600px){ .phase{grid-template-columns:1fr;gap:6px;} }
+  .phase .num{
+    font-family:"Shippori Mincho",serif;
+    font-weight:700;
+    color:var(--accent);
+    font-size:15px;
+  }
+  .phase .num small{
+    display:block;
+    font-family:"Zen Kaku Gothic New",sans-serif;
+    font-weight:500;
+    color:var(--ink-faint);
+    font-size:12px;
+    margin-top:4px;
+  }
+  .phase h3{
+    font-family:"Zen Kaku Gothic New",sans-serif;
+    font-weight:700;
+    font-size:16.5px;
+    margin:0 0 8px;
+    color:var(--ink);
+  }
+  .phase p{font-size:14.5px;color:var(--ink-soft);margin:0;max-width:56ch;}
+
+  .tablewrap{
+    overflow-x:auto;
+    border:1px solid var(--line);
+    border-radius:12px;
+    box-shadow:var(--shadow);
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    background:var(--surface);
+    font-size:14px;
+    min-width:560px;
+  }
+  th,td{
+    text-align:left;
+    padding:12px 16px;
+    border-bottom:1px solid var(--line);
+    vertical-align:top;
+  }
+  thead th{
+    background:var(--surface-2);
+    font-weight:700;
+    font-size:12.5px;
+    letter-spacing:.06em;
+    color:var(--ink-soft);
+    white-space:nowrap;
+  }
+  tbody tr:last-child td{border-bottom:none;}
+  td.strong{font-weight:700;color:var(--ink);}
+  td.mono{
+    font-variant-numeric:tabular-nums;
+    color:var(--ink-soft);
+  }
+
+  .callout{
+    background:var(--surface-2);
+    border-left:3px solid var(--accent);
+    border-radius:0 10px 10px 0;
+    padding:18px 22px;
+  }
+  .callout h3{
+    font-family:"Zen Kaku Gothic New",sans-serif;
+    font-size:14px;
+    font-weight:700;
+    color:var(--accent);
+    margin:0 0 8px;
+    letter-spacing:.02em;
+  }
+  .callout ul{margin:0;padding-left:1.2em;}
+  .callout li{margin-bottom:6px;font-size:14.5px;color:var(--ink-soft);}
+  .callout li:last-child{margin-bottom:0;}
+
+  ul.plain{margin:0;padding-left:1.3em;}
+  ul.plain li{margin-bottom:8px;font-size:15px;color:var(--ink-soft);max-width:60ch;}
+
+  .datablock{margin:0 0 28px;}
+  .datablock:last-child{margin-bottom:0;}
+  .datacat{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    margin:0 0 10px;
+  }
+  .datacat .name{
+    font-family:"Zen Kaku Gothic New",sans-serif;
+    font-weight:700;
+    font-size:15.5px;
+    color:var(--accent-2);
+  }
+  .datacat .note{
+    font-size:12.5px;
+    color:var(--ink-faint);
+  }
+  table td.opt{color:var(--ink-faint);font-size:13px;}
+
+  figure.erd{margin:0 0 36px;}
+  figure.erd svg{width:100%;height:auto;display:block;}
+  figure.erd figcaption{
+    font-size:13px;
+    color:var(--ink-faint);
+    text-align:center;
+    margin-top:14px;
+  }
+  .erbox{fill:var(--surface);stroke:var(--line-strong);stroke-width:1.5;}
+  .erhub{fill:var(--surface-2);stroke:var(--accent);stroke-width:2;}
+  .ertitle{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:700;font-size:13px;fill:var(--ink);}
+  .ersub{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:400;font-size:10.5px;fill:var(--ink-faint);}
+  .erlabelbg{fill:var(--bg);}
+  .erlabel{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:700;font-size:10.5px;fill:var(--ink-soft);}
+  .ernn{stroke:var(--accent-2);}
+  .ernnlabel{fill:var(--accent-2);}
+
+  .wf-frame{fill:var(--bg);stroke:var(--line-strong);stroke-width:1.5;}
+  .wf-topbar{fill:var(--surface-2);}
+  .wf-panel{fill:var(--surface);}
+  .wf-activebg{fill:var(--surface-2);}
+  .wf-activebar{fill:var(--accent);}
+  .wf-line{stroke:var(--line);stroke-width:1;}
+  .wf-toggle-on{fill:var(--accent);}
+  .wf-toggle-off{fill:var(--line-strong);}
+  .wf-dot{fill:var(--accent-ink);}
+  .wf-dot-off{fill:var(--surface);}
+  .wf-field{fill:var(--surface);stroke:var(--line-strong);stroke-width:1;}
+  .wf-btn{fill:var(--accent);}
+  .wf-btntext{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:700;font-size:13px;fill:var(--accent-ink);}
+  .wf-label{font-family:"Zen Kaku Gothic New",sans-serif;font-size:12.5px;fill:var(--ink-soft);}
+  .wf-value{font-family:"Zen Kaku Gothic New",sans-serif;font-size:12.5px;fill:var(--ink);}
+  .wf-navtext{font-family:"Zen Kaku Gothic New",sans-serif;font-size:13px;fill:var(--ink-soft);}
+  .wf-navactive{font-family:"Zen Kaku Gothic New",sans-serif;font-size:13px;font-weight:700;fill:var(--accent);}
+  .wf-tabtext{font-family:"Zen Kaku Gothic New",sans-serif;font-size:12px;fill:var(--ink-faint);}
+  .wf-tabactive{font-family:"Zen Kaku Gothic New",sans-serif;font-size:12px;font-weight:700;fill:var(--accent);}
+  .wf-chip{fill:var(--surface);stroke:var(--accent-2);stroke-width:1;}
+  .wf-chiptext{font-family:"Zen Kaku Gothic New",sans-serif;font-size:10px;fill:var(--accent-2);}
+
+  footer{
+    border-top:1px solid var(--line);
+    margin-top:64px;
+    padding-top:24px;
+    font-size:13px;
+    color:var(--ink-faint);
+  }
+</style>
+
+<div class="page">
+
+  <header class="hero">
+    <div class="meta">企画メモ ・ draft v1 ・ 2026-08-25（2026-12-21 更新）</div>
+    <span class="kana">SENTO NAVI ― 街の銭湯検索サイト 事業計画</span>
+    <h1>銭湯ナビ（仮）</h1>
+    <p class="tagline">p-world が「地域からパチンコ店を探す」を極めたように、都道府県から街の銭湯を掘り下げて探せる専門ディレクトリを作る。無料掲載でデータベースを育てながら、銭湯オーナー向けの安価な簡易ホームページ商品で収益化する。</p>
+    <div class="chips">
+      <span class="chip">都道府県 → 銭湯一覧</span>
+      <span class="chip">1年間は無料、2年目から月額500円</span>
+      <span class="chip">全国約2,600施設が対象母数</span>
+    </div>
+  </header>
+
+  <section>
+    <div class="eyebrow">コンセプト</div>
+    <h2>銭湯特化だから作れる、掘り下げ型の検索体験</h2>
+    <p class="lead">Googleマップは網羅性で勝てない。狙うのは「銭湯という業態に特化した絞り込み」と「地域から掘り下げる導線」の二つ。</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>利用者にとっての価値</h3>
+        <p>サウナ・水風呂・薬湯・駐車場・深夜営業など、地図アプリでは絞り込めない条件で探せる。旅先や出張先でも「今営業している銭湯」がすぐ見つかる。</p>
+      </div>
+      <div class="card">
+        <h3>事業者（銭湯オーナー）にとっての価値</h3>
+        <p>高齢の経営者が多く、自前サイトを持てない・更新できない銭湯が大多数。無料掲載での集客に加え、月額の簡易サイトで「持たなくていい自分のHP」を提供する。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">収益モデル</div>
+    <h2>掲載は無料、収益は事業者向けサービスから</h2>
+    <h3 style="font-size:16px;margin:24px 0 12px;">料金の方針 — 1年間は無料、2年目から有料</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>項目</th><th>1年目</th><th>2年目以降</th></tr></thead>
+      <tbody>
+        <tr><td class="strong">お知らせ・イベント・写真などの機能</td><td>承認されたオーナー全員が使える</td><td>契約中の店舗だけ。未契約は基本の掲載のみ</td></tr>
+        <tr><td class="strong">契約</td><td>なし</td><td>月額契約（カードを登録）</td></tr>
+        <tr><td class="strong">料金</td><td>無料</td><td>月額500円（税込）が基本。運営管理者が変更できる</td></tr>
+        <tr><td class="strong">グループ割引</td><td>なし</td><td>あり</td></tr>
+        <tr><td class="strong">PR枠（広告）</td><td>出さない</td><td>販売する</td></tr>
+        <tr><td class="strong">決済事業者との契約</td><td>不要</td><td>必要</td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li><strong>期間の数え方</strong> — サービスの公開日から1年間が無料。店舗ごとではなく、サービス全体で同じ日に切り替わる（後から掲載した店舗の無料期間も、同じ日で終わる）。</li>
+      <li><strong>料金の変更</strong> — 運営管理画面の「料金設定」で、管理者（admin）が公開日と月額を設定する（service_settings）。月額の変更は次の請求分から全店舗に適用し、請求済みの金額は変えない。</li>
+      <li><strong>未契約の店舗（2年目以降）</strong> — 基本の掲載（店名・住所・電話・営業時間・臨時休業日・料金・設備・地図）だけにする。紹介文・写真・お知らせ・イベントは公開しない。データは残し、契約すれば元どおり表示する。オーナーは基本の掲載の内容を引き続き編集できる。</li>
+      <li><strong>自動では請求しない</strong> — 有料の開始の1か月以上前にオーナーへ知らせ、オーナーが申し込んでカードを登録した店舗だけを契約にする。予告には、契約しないと非表示になる内容（紹介文・写真・お知らせ・イベント）を書く。料金を上げる場合も1か月以上前に知らせる。</li>
+      <li><strong>閉店した店舗（案）</strong> — 次の請求日から請求しない（解約予定にする）。</li>
+      <li><strong>無料でもかかる費用</strong> — SMS認証の送信料は、1年目もかかる。1年目の収入はない。</li>
+    </ul>
+    <p>以下の収益の内容と試算は、2年目以降のもの。</p>
+    <p class="lead">立ち上げ期はデータベースの厚みが命なので、基本の掲載では稼ぎにいかない。2年目以降は、紹介文・写真・お知らせ・イベントを契約店舗の機能にする。p-world的な「PR枠」は後乗せでよい。</p>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>収益源</th><th>内容</th><th>時期</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="strong">簡易HP作成・ホスティング</td>
+            <td>テンプレートにオーナーが写真・営業時間・お知らせを入稿するだけの1ページサイト。月額<strong>500円（税込）を基本</strong>（運営が変更可）とする1プランで開始し、将来は機能追加に合わせた2段階プランを検討する。紹介文・写真・お知らせ・イベントは、2年目以降は契約店舗だけが公開できる。独自ドメイン接続はプラン差別化に。</td>
+            <td class="mono">Phase 3〜</td>
+          </tr>
+          <tr>
+            <td class="strong">グループ割引</td>
+            <td>同一法人が運営する複数店舗（チェーン等）を2店舗以上で契約すると、店舗数に応じて月額を割引。請求は1通にまとめる。解約予定の店舗は、次回の請求額にも、割引の店舗数にも含めない。割引率は運営管理者（admin）が運営管理画面から設定・変更できる。初期案は2〜4店舗 10%OFF／5〜9店舗 15%OFF／10店舗以上 20%OFF。</td>
+            <td class="mono">Phase 3〜</td>
+          </tr>
+          <tr>
+            <td class="strong">掲載順位 / PR枠</td>
+            <td>都道府県ページ上部の目立つ枠を広告として販売。p-worldの「注目のホール」相当。</td>
+            <td class="mono">Phase 4〜</td>
+          </tr>
+          <tr>
+            <td class="strong">アフィリエイト</td>
+            <td>サウナグッズ・入浴剤・タオル等の物販リンク。補助的収益。</td>
+            <td class="mono">任意</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="font-size:16px;margin:32px 0 12px;">収益試算（月額一律500円）</h3>
+    <p class="lead">目標は、全47都道府県が揃った時点で月20万円。必要な契約数は 200,000円 ÷ 500円 ＝ <strong>400契約</strong>。</p>
+    <ul class="plain">
+      <li><strong>母数</strong> — 一般公衆浴場（公営・私営の普通浴場の合計。公営も掲載対象に含める）は <strong>2,614施設</strong>（厚生労働省「公衆浴場業概要」、令和8年3月末現在）。減少傾向が続いており、休業中・閉店の施設も含むため、実際に営業している対象数はこれより少ない。公営施設も掲載対象とするので、母数の見直しは休廃業の分だけでよい。</li>
+      <li><strong>必要な契約率</strong> — 400契約 ÷ 2,614 ＝ 約<strong>15%</strong>。</li>
+      <li><strong>実質単価</strong> — カード決済手数料（約3.6%）とグループ割引（10〜20%）を見込むと、実質は約430円。必要な契約数は約<strong>465契約（約18%）</strong>。</li>
+    </ul>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>契約率</th><th>契約数</th><th>月収（500円満額）</th><th>月収（実質430円）</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">5%</td><td class="mono">131</td><td class="mono">65,500円</td><td class="mono">56,330円</td></tr>
+          <tr><td class="strong">10%</td><td class="mono">261</td><td class="mono">130,500円</td><td class="mono">112,230円</td></tr>
+          <tr><td class="strong">15%</td><td class="mono">392</td><td class="mono">196,000円</td><td class="mono">168,560円</td></tr>
+          <tr><td class="strong">20%</td><td class="mono">523</td><td class="mono">261,500円</td><td class="mono">224,890円</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout" style="margin-top:28px;">
+      <h3>前提と将来の拡張</h3>
+      <ul>
+        <li>まず500円の1プランで開始する。決済手数料の負担から、支払いはカード決済のみを想定する。</li>
+        <li>500円ではサポート工数を吸収しにくい。操作を簡単に保ち、電話サポートは基本プランに含めない。</li>
+        <li>将来、機能追加（独自ドメイン接続・予約導線など）に合わせた2段階プランを検討する。例：基本500円（7割）＋上位980円（3割）で平均約644円。月20万円には約311契約（約12%）で届く。</li>
+        <li>施設数は減少傾向のため、母数は定期的に見直す。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">主要機能</div>
+    <h2>p-worldの「地域から探す」導線を銭湯に翻訳する</h2>
+    <ul class="plain">
+      <li><strong>階層検索</strong> — 都道府県 → 銭湯一覧 → 詳細ページ。p-worldのホール検索と同じ掘り下げ方。</li>
+      <li><strong>区分</strong> — 「銭湯」（一般の公衆浴場）と「スーパー銭湯」を区別して掲載・検索できる（<code>sento.category</code>）。検索サイトは区分を切り替えるボタンで絞り込み、カードにはスーパー銭湯のバッジを付ける。区分によらず、同じ項目（営業時間・料金・設備）で登録する。</li>
+      <li><strong>詳細フィルタ</strong> — サウナ／水風呂／薬湯／天然温泉／駐車場／クレジット決済／深夜営業／定休日／レンタルタオル。モックアップの検索サイトは、このうち、今営業中・サウナ・水風呂・露天風呂・駐車場・レンタルタオル・深夜営業（25時〜）・公営施設の8条件を表示する（薬湯・天然温泉・クレジット決済・定休日は、データモデルにはあり、絞り込み画面は未実装）。</li>
+      <li><strong>「今営業している銭湯」</strong> — 現在時刻で自動フィルタ。旅先ユースケースの核。</li>
+      <li><strong>銭湯詳細ページ</strong> — 料金・営業時間・設備・地図・写真・イベント。オーナーはお知らせ欄を自分で更新可能（2年目以降は契約店舗だけ）。</li>
+      <li><strong>イベントカレンダー</strong> — 各銭湯の公開ページに月間カレンダーと詳細表示。カレンダーは銭湯ごとの詳細ページ（公開ページ）の中だけに置き、検索サイト全体の横断カレンダーは設けない。</li>
+      <li><strong>お気に入り／最近見た銭湯</strong> — 地元利用のリピート導線。将来機能（モックアップ・データモデルには未収録。ログイン不要の端末内保存から始める想定）。</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="eyebrow">データ戦略</div>
+    <h2>データソースは3系統のハイブリッド</h2>
+    <p class="lead">全国統一のオープンデータは存在しない。都道府県ごとの公開データ、都道府県浴場組合サイト、現地取材・投稿を組み合わせる必要がある。</p>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>ソース</th><th>特徴</th><th>注意点</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="strong">都道府県オープンデータ<br><span style="color:var(--ink-faint);font-weight:400;">（公衆浴場台帳）</span></td>
+            <td>静岡・愛媛など一部県がCSVで許可施設一覧を公開。月次〜年次更新。</td>
+            <td>CC BY等の場合クレジット表記が必要。全47都道府県がカバーされていない。</td>
+          </tr>
+          <tr>
+            <td class="strong">都道府県浴場組合サイト<br><span style="color:var(--ink-faint);font-weight:400;">（例: 1010.or.jp系）</span></td>
+            <td>一次情報として信頼度が高い。組合ごとに独立運営。</td>
+            <td>フォーマットがバラバラで横断集計しづらい。転載可否は個別確認が必要。</td>
+          </tr>
+          <tr>
+            <td class="strong">現地取材・ユーザー投稿</td>
+            <td>写真・雰囲気・最新の営業状況など一次情報が拾える。</td>
+            <td>人手がかかる。競合「ゆる～と」もこの方式＋自動巡回チェックを併用している。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>AIによる初期登録</strong> — 初期登録は、運営がAIで次の公開情報を集めて下書きし、内容を見てから登録する：自治体のオープンデータ、浴場組合サイト、お店の公式サイト。利用規約で自動取得や転載を禁じているサイトや地図サービスからは取得せず、写真や紹介文はそのまま写さない。データソースは「AI収集」とし、オーナーが確認するまで公開ページに「お店の確認前の情報です」と表示する。</p>
+  </section>
+
+  <section>
+    <div class="eyebrow">データモデル案</div>
+    <h2>銭湯1件あたりの項目（詳細版）</h2>
+    <p class="lead">「駐車場は何台停められるか」「サウナは追加料金か」まで踏み込んで初めて、地図アプリに負けない絞り込みができる。12カテゴリに分けて管理する（イベントのみ1店舗に複数件持つため別テーブル）。</p>
+
+    <div class="callout" style="margin-bottom:32px;">
+      <h3>設計上の注意</h3>
+      <ul>
+        <li>銭湯は男女で設備が異なる（サウナが片側のみ／曜日で男女入替）ことが珍しくない。サウナ・水風呂は男女別に持てる構造にする。営業時間は男湯・女湯で共通とする。</li>
+        <li>必須項目を増やしすぎると現地取材・入力のコストが跳ね上がる。まずは「基本情報」「営業・料金」「駐車場」「サウナ」だけ必須にし、他は任意項目として段階的に埋める運用が現実的。</li>
+      </ul>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">基本情報</span><span class="note">必須項目中心</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>項目</th><th>型</th><th>説明・選択肢</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">施設ID</td><td class="mono">uuid</td><td>内部管理用の一意キー</td></tr>
+          <tr><td class="strong">店舗名／よみ</td><td class="mono">text</td><td>検索・五十音ソート用</td></tr>
+          <tr><td class="strong">区分</td><td class="mono">text</td><td>銭湯／スーパー銭湯（sento.category）。必須。既定は銭湯</td></tr>
+          <tr><td>旧名称・通称</td><td class="mono">text</td><td class="opt">任意。改名した老舗の検索ヒット率向上</td></tr>
+          <tr><td>紹介文</td><td class="mono">text</td><td class="opt">公開ページの店名の下に出す短い文。任意</td></tr>
+          <tr><td class="strong">住所（都道府県／市区町村／番地）</td><td class="mono">text</td><td>階層検索のキーそのもの</td></tr>
+          <tr><td class="strong">緯度・経度</td><td class="mono">number × 2</td><td>地図表示・周辺検索に必須</td></tr>
+          <tr><td class="strong">電話番号</td><td class="mono">text</td><td></td></tr>
+          <tr><td>創業年</td><td class="mono">number</td><td class="opt">任意。老舗訴求</td></tr>
+          <tr><td class="strong">運営主体</td><td class="mono">enum</td><td>民営／公営。公営施設も掲載対象に含める</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">営業・料金</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>項目</th><th>型</th><th>説明・選択肢</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">営業時間（曜日別・男女共通）</td><td class="mono">json</td><td>「今営業中」フィルタの核。平日／土日祝で別の時間を持てる</td></tr>
+          <tr><td class="strong">定休日</td><td class="mono">text</td><td></td></tr>
+          <tr><td>臨時休業日</td><td class="mono">date（1日ずつ）</td><td class="opt">任意。temporary_closures に登録。年末年始の特別営業時間はイベントで告知</td></tr>
+          <tr><td class="strong">大人料金</td><td class="mono">number</td><td>平日／土日祝／特定（シーズン）の3区分で持つ。統制料金と実勢価格が異なる場合は両方保持</td></tr>
+          <tr><td>中人（小学生）／小人（未就学児）料金</td><td class="mono">number</td><td class="opt">区分ごとに任意</td></tr>
+          <tr><td>特定（シーズン）料金の名称・適用期間</td><td class="mono">text</td><td class="opt">例：冬至ゆず湯／年末年始。適用する期間・日を記載</td></tr>
+          <tr><td>サウナ利用料</td><td class="mono">number</td><td class="opt">入浴料込みか別料金かを明示</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">浴槽ラインナップ</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>項目</th><th>型</th><th>説明・選択肢</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">浴槽タグ</td><td class="mono">tags</td><td>電気風呂／ジェットバス／薬湯／炭酸泉／露天風呂 等の複数選択</td></tr>
+          <tr><td class="strong">天然温泉かどうか</td><td class="mono">boolean</td><td></td></tr>
+          <tr><td>源泉名・泉質</td><td class="mono">text</td><td class="opt">天然温泉の場合のみ</td></tr>
+          <tr><td>男女で構成が異なるか</td><td class="mono">text</td><td class="opt">異なる場合の注記欄</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">サウナ設備</span><span class="note">男女別に保持</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>項目</th><th>型</th><th>説明・選択肢</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">サウナ有無（種別 × 男湯／女湯）</td><td class="mono">boolean</td><td>サウナは「高温／低温／ミスト」の3種別ごとに、男湯・女湯それぞれの有無を持つ</td></tr>
+          <tr><td class="strong">サウナ種別</td><td class="mono">enum</td><td>高温（目安80〜100℃）／低温（50〜70℃）／ミスト（40〜50℃）</td></tr>
+          <tr><td>設定温度目安</td><td class="mono">number</td><td class="opt">℃。種別・男女ごと</td></tr>
+          <tr><td>サウナ室定員</td><td class="mono">number</td><td class="opt">人。種別・男女ごと</td></tr>
+          <tr><td class="strong">サウナ追加料金</td><td class="mono">number</td><td>「サ活」利用者の意思決定に直結。種別・男女ごと</td></tr>
+          <tr><td>ロウリュ・アウフグース実施</td><td class="mono">boolean + text</td><td class="opt">実施曜日・時間帯</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">水風呂</span><span class="note">男女別に保持</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>項目</th><th>型</th><th>説明・選択肢</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">水風呂有無（男湯／女湯）</td><td class="mono">boolean×2</td><td></td></tr>
+          <tr><td>水温目安</td><td class="mono">number</td><td class="opt">℃</td></tr>
+          <tr><td>水源</td><td class="mono">enum</td><td class="opt">天然地下水／チラー（人工冷却）</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">休憩・館内設備</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>項目</th><th>型</th><th>説明・選択肢</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">休憩スペース有無</td><td class="mono">boolean</td><td></td></tr>
+          <tr><td>休憩スペースの形式</td><td class="mono">text</td><td class="opt">座敷／イス席、定員目安</td></tr>
+          <tr><td>「ととのいイス」設置数</td><td class="mono">number</td><td class="opt">サウナー向け訴求として重要</td></tr>
+          <tr><td>食事処・軽食コーナー</td><td class="mono">boolean</td><td class="opt"></td></tr>
+          <tr><td>自販機・ドリンクバー</td><td class="mono">boolean</td><td class="opt"></td></tr>
+          <tr><td>マッサージ機</td><td class="mono">boolean</td><td class="opt"></td></tr>
+          <tr><td>カットサロン</td><td class="mono">boolean + number</td><td class="opt">有無と「何円〜」の開始価格</td></tr>
+          <tr><td>爪切りサロン</td><td class="mono">boolean + number</td><td class="opt">有無と「何円〜」の開始価格</td></tr>
+          <tr><td>マッサージ（施術）</td><td class="mono">boolean + number</td><td class="opt">有無と「何円〜」の開始価格。マッサージ機とは別項目</td></tr>
+          <tr><td>テレビ・漫画コーナー</td><td class="mono">boolean</td><td class="opt"></td></tr>
+          <tr><td>その他設備①・②</td><td class="mono">text + number</td><td class="opt">自由入力の名称と金額（円）を2件まで。0円は「無料」と表示。金額だけで名称がない場合は保存できない</td></tr>
+          <tr><td>コインランドリー</td><td class="mono">boolean</td><td class="opt"></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">駐車場・アクセス</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>項目</th><th>型</th><th>説明・選択肢</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">駐車場有無</td><td class="mono">boolean</td><td></td></tr>
+          <tr><td class="strong">駐車台数</td><td class="mono">number</td><td>台数フィルタ（例：10台以上）に使える精度で</td></tr>
+          <tr><td>駐車料金</td><td class="mono">text</td><td class="opt">無料／有料（金額）</td></tr>
+          <tr><td>屋根の有無</td><td class="mono">enum</td><td class="opt">屋根あり／屋根なし／一部あり。雨天・降雪時の利用判断材料</td></tr>
+          <tr><td>駐輪場有無・台数</td><td class="mono">boolean / number</td><td class="opt"></td></tr>
+          <tr><td>最寄り駅・バス停</td><td class="mono">text</td><td class="opt"></td></tr>
+          <tr><td>最寄り駅からの徒歩分数</td><td class="mono">number</td><td class="opt"></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">レンタル・アメニティ</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>項目</th><th>型</th><th>説明・選択肢</th></tr></thead>
+        <tbody>
+          <tr><td>タオルレンタル</td><td class="mono">boolean / number</td><td class="opt">有無・料金</td></tr>
+          <tr><td>シャンプー・ボディソープ備え付け</td><td class="mono">boolean</td><td class="opt"></td></tr>
+          <tr><td>ドライヤー</td><td class="mono">text</td><td class="opt">無料／有料</td></tr>
+          <tr><td>ロッカーの方式</td><td class="mono">text</td><td class="opt">100円リターン式 等</td></tr>
+          <tr><td>ベビーベッド・子供用設備</td><td class="mono">boolean</td><td class="opt"></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">バリアフリー・利用方針</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>項目</th><th>型</th><th>説明・選択肢</th></tr></thead>
+        <tbody>
+          <tr><td>車椅子対応・段差</td><td class="mono">boolean / text</td><td class="opt"></td></tr>
+          <tr><td>ベビーカー入店可否</td><td class="mono">boolean</td><td class="opt"></td></tr>
+          <tr><td class="strong">入れ墨・タトゥーの可否</td><td class="mono">enum</td><td>可／不可／要相談。集客上の重要情報</td></tr>
+          <tr><td>外国人観光客対応</td><td class="mono">boolean / text</td><td class="opt">多言語表示・案内の有無</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">決済・クーポン</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>項目</th><th>型</th><th>説明・選択肢</th></tr></thead>
+        <tbody>
+          <tr><td>クレジットカード対応</td><td class="mono">boolean</td><td class="opt"></td></tr>
+          <tr><td>電子マネー・QR決済</td><td class="mono">tags</td><td class="opt">PayPay／交通系IC 等</td></tr>
+          <tr><td>回数券・前売券</td><td class="mono">boolean</td><td class="opt"></td></tr>
+          <tr><td>割引制度</td><td class="mono">text</td><td class="opt">ふれあい入浴デー 等</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">イベント</span><span class="note">1店舗に複数件。詳細は「イベント機能設計」参照</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>項目</th><th>型</th><th>説明・選択肢</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">タイトル</td><td class="mono">text</td><td>例：冬至の柚子湯</td></tr>
+          <tr><td class="strong">開催日（開始日）</td><td class="mono">date</td><td>カレンダー表示のキー</td></tr>
+          <tr><td>終了日</td><td class="mono">date</td><td class="opt">複数日イベントのみ。空欄は1日のみ</td></tr>
+          <tr><td>開始・終了時刻</td><td class="mono">time</td><td class="opt">任意。終日イベントは空欄</td></tr>
+          <tr><td class="strong">カテゴリ</td><td class="mono">enum</td><td>サウナ／季節湯／体験・講座／特別営業・催し</td></tr>
+          <tr><td>料金</td><td class="mono">text</td><td class="opt">入浴料のみ／500円（入浴料別） 等</td></tr>
+          <tr><td>予約</td><td class="mono">boolean + text</td><td class="opt">予約要否と、要る場合の方法・定員</td></tr>
+          <tr><td>詳細説明</td><td class="mono">text</td><td class="opt">詳細ビューに表示</td></tr>
+          <tr><td class="strong">公開ステータス</td><td class="mono">enum</td><td>下書き／公開／中止／非公開（運営）</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">運営・メタ情報</span><span class="note">自社サービス運用に必須</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>項目</th><th>型</th><th>説明・選択肢</th></tr></thead>
+        <tbody>
+          <tr><td>所属組合</td><td class="mono">text</td><td class="opt">都道府県浴場組合名。一次情報源の追跡に使う</td></tr>
+          <tr><td>公式サイト・SNS</td><td class="mono">url</td><td class="opt">簡易HP商品未契約なら空欄が多い想定</td></tr>
+          <tr><td class="strong">簡易HP商品の契約状況</td><td class="mono">enum</td><td>未契約／契約中。商流管理に必須</td></tr>
+          <tr><td>写真素材</td><td class="mono">image[]</td><td class="opt"></td></tr>
+          <tr><td class="strong">データソース</td><td class="mono">text</td><td>都道府県オープンデータ／組合サイト／現地取材／AI収集 等</td></tr>
+          <tr><td class="strong">最終確認日</td><td class="mono">date</td><td>情報鮮度を利用者に提示するために必須</td></tr>
+          <tr><td class="strong">登録ステータス</td><td class="mono">enum</td><td>公開／確認中／閉店。閉店にすると検索の一覧と掲載数から外し、詳細ページには閉店した旨を表示する</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">テーブル設計</div>
+    <h2>データ項目を30テーブルに正規化する</h2>
+    <p class="lead">中心にあるのは <code>sento</code> 本体だけ。そこから先の項目カテゴリは「マスタ参照（N:1）」「繰り返しデータ（1:N）」「詳細の分割（1:1）」「タグ付け（N:N）」の4パターンに分けて外出しする。</p>
+
+    <figure class="erd">
+      <svg viewBox="0 0 900 945" role="img" aria-label="sento テーブルを中心に、運営グループ（owner_groups）へのN:1参照とグループ割引段階テーブル、都道府県・組合からのN:1参照、営業時間・写真・料金区分などの1:N子テーブル、休憩設備や駐車場などの1:1詳細テーブル、浴槽タグや決済手段のN:Nタグ付けが放射状につながる構成図。図の下段に、アカウント・契約・請求・オーナー申請・更新履歴の運用・契約系5テーブルを破線の枠でまとめて示す">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--ink-faint)"/>
+          </marker>
+          <marker id="arrowstart" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M10,0 L0,5 L10,10 z" fill="var(--ink-faint)"/>
+          </marker>
+          <marker id="arrow-nn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--accent-2)"/>
+          </marker>
+          <marker id="arrowstart-nn" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M10,0 L0,5 L10,10 z" fill="var(--accent-2)"/>
+          </marker>
+        </defs>
+
+        <!-- connectors -->
+        <line x1="265" y1="105" x2="410" y2="255" stroke="var(--ink-faint)" stroke-width="1.3" marker-end="url(#arrow)"/>
+        <line x1="450" y1="115" x2="450" y2="250" stroke="var(--ink-faint)" stroke-width="1.3" marker-end="url(#arrow)"/>
+        <line x1="655" y1="110" x2="500" y2="252" class="ernn" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-nn)" marker-start="url(#arrowstart-nn)"/>
+        <line x1="265" y1="300" x2="320" y2="300" stroke="var(--ink-faint)" stroke-width="1.3" marker-end="url(#arrow)"/>
+        <line x1="645" y1="300" x2="580" y2="300" class="ernn" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-nn)" marker-start="url(#arrowstart-nn)"/>
+        <line x1="265" y1="505" x2="410" y2="350" stroke="var(--ink-faint)" stroke-width="1.3" marker-end="url(#arrow)"/>
+        <line x1="450" y1="495" x2="450" y2="350" stroke="var(--ink-faint)" stroke-width="1.3" marker-end="url(#arrow)"/>
+        <line x1="655" y1="495" x2="500" y2="350" stroke="var(--ink-faint)" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+        <path d="M580,340 L600,340 L600,590 L540,590 L540,613" fill="none" stroke="var(--ink-faint)" stroke-width="1.3" marker-end="url(#arrow)"/>
+        <path d="M322,340 L295,340 L295,650 L267,650" fill="none" stroke="var(--ink-faint)" stroke-width="1.3" marker-end="url(#arrow)"/>
+        <line x1="565" y1="650" x2="643" y2="650" stroke="var(--ink-faint)" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+        <!-- labels -->
+        <g>
+          <rect class="erlabelbg" x="316" y="158" width="30" height="15" rx="3"/>
+          <text class="erlabel" x="331" y="169" text-anchor="middle">N : 1</text>
+        </g>
+        <g>
+          <rect class="erlabelbg" x="435" y="175" width="30" height="15" rx="3"/>
+          <text class="erlabel" x="450" y="186" text-anchor="middle">N : 1</text>
+        </g>
+        <g>
+          <rect class="erlabelbg" x="562" y="173" width="32" height="15" rx="3"/>
+          <text class="erlabel ernnlabel" x="578" y="184" text-anchor="middle">N : N</text>
+        </g>
+        <g>
+          <rect class="erlabelbg" x="277" y="292" width="30" height="15" rx="3"/>
+          <text class="erlabel" x="292" y="303" text-anchor="middle">1 : N</text>
+        </g>
+        <g>
+          <rect class="erlabelbg" x="597" y="292" width="32" height="15" rx="3"/>
+          <text class="erlabel ernnlabel" x="613" y="303" text-anchor="middle">N : N</text>
+        </g>
+        <g>
+          <rect class="erlabelbg" x="322" y="419" width="30" height="15" rx="3"/>
+          <text class="erlabel" x="337" y="430" text-anchor="middle">1 : N</text>
+        </g>
+        <g>
+          <rect class="erlabelbg" x="435" y="414" width="30" height="15" rx="3"/>
+          <text class="erlabel" x="450" y="425" text-anchor="middle">1 : 1</text>
+        </g>
+        <g>
+          <rect class="erlabelbg" x="562" y="419" width="30" height="15" rx="3"/>
+          <text class="erlabel" x="577" y="430" text-anchor="middle">1 : N</text>
+        </g>
+
+        <g>
+          <rect class="erlabelbg" x="585" y="515" width="30" height="15" rx="3"/>
+          <text class="erlabel" x="600" y="526" text-anchor="middle">N : 1</text>
+        </g>
+        <g>
+          <rect class="erlabelbg" x="580" y="622" width="48" height="15" rx="3"/>
+          <text class="erlabel" x="604" y="633" text-anchor="middle">率を参照</text>
+        </g>
+
+        <g>
+          <rect class="erlabelbg" x="280" y="590" width="30" height="15" rx="3"/>
+          <text class="erlabel" x="295" y="601" text-anchor="middle">1 : N</text>
+        </g>
+
+        <!-- satellite boxes -->
+        <rect class="erbox" x="35" y="45" width="230" height="70" rx="10"/>
+        <text class="ertitle" x="150" y="74" text-anchor="middle">PREFECTURES</text>
+        <text class="ersub" x="150" y="92" text-anchor="middle">都道府県マスタ</text>
+
+        <rect class="erbox" x="335" y="45" width="230" height="70" rx="10"/>
+        <text class="ertitle" x="450" y="74" text-anchor="middle">UNIONS</text>
+        <text class="ersub" x="450" y="92" text-anchor="middle">浴場組合マスタ</text>
+
+        <rect class="erbox" x="645" y="45" width="230" height="70" rx="10"/>
+        <text class="ertitle" x="760" y="74" text-anchor="middle">BATH_TYPES</text>
+        <text class="ersub" x="760" y="92" text-anchor="middle">浴槽タグマスタ</text>
+
+        <rect class="erbox" x="35" y="265" width="230" height="70" rx="10"/>
+        <text class="ertitle" x="150" y="294" text-anchor="middle">BUSINESS_HOURS</text>
+        <text class="ersub" x="150" y="312" text-anchor="middle">曜日区分（平日／土日祝）の営業時間（男女共通）</text>
+
+        <rect class="erbox" x="645" y="265" width="230" height="70" rx="10"/>
+        <text class="ertitle" x="760" y="294" text-anchor="middle">PAYMENT_METHODS</text>
+        <text class="ersub" x="760" y="312" text-anchor="middle">決済手段マスタ</text>
+
+        <rect class="erbox" x="35" y="495" width="230" height="70" rx="10"/>
+        <text class="ertitle" x="150" y="524" text-anchor="middle">PHOTOS / EVENTS ほか</text>
+        <text class="ersub" x="150" y="540" text-anchor="middle">写真・イベント・お知らせ・休業日（1:N）</text>
+        <text class="ersub" x="150" y="556" text-anchor="middle">ページの反応の日ごと集計も1:N</text>
+
+        <rect class="erbox" x="335" y="495" width="230" height="70" rx="10"/>
+        <text class="ertitle" x="450" y="524" text-anchor="middle">AMENITIES ほか</text>
+        <text class="ersub" x="450" y="542" text-anchor="middle">1:1 詳細テーブル ×6</text>
+
+        <rect class="erbox" x="645" y="495" width="230" height="70" rx="10"/>
+        <text class="ertitle" x="760" y="524" text-anchor="middle">SAUNA / COLD BATH</text>
+        <text class="ersub" x="760" y="542" text-anchor="middle">男女別設備（各1:N）</text>
+
+        <rect class="erbox" x="35" y="615" width="230" height="70" rx="10"/>
+        <text class="ertitle" x="150" y="644" text-anchor="middle">PRICE_PLANS</text>
+        <text class="ersub" x="150" y="662" text-anchor="middle">平日／土日祝／特定シーズン料金</text>
+
+        <rect class="erbox" x="335" y="615" width="230" height="70" rx="10"/>
+        <text class="ertitle" x="450" y="644" text-anchor="middle">OWNER_GROUPS</text>
+        <text class="ersub" x="450" y="662" text-anchor="middle">運営グループ（sento.group_id）</text>
+
+        <rect class="erbox" x="645" y="615" width="230" height="70" rx="10"/>
+        <text class="ertitle" x="760" y="644" text-anchor="middle" style="font-size:12px;">GROUP_DISCOUNT_TIERS</text>
+        <text class="ersub" x="760" y="662" text-anchor="middle">グループ割引の段階マスタ</text>
+
+        <!-- ops tables -->
+        <rect x="20" y="705" width="860" height="225" rx="14" fill="none" stroke="var(--ink-faint)" stroke-width="1.2" stroke-dasharray="5 4"/>
+        <text class="ersub" x="36" y="727" text-anchor="start" style="font-weight:700;">運用・契約系（アカウント・契約・承認・更新履歴）。いずれも sento_id／group_id で紐付く（線は省略）</text>
+        <rect class="erbox" x="35" y="745" width="230" height="70" rx="10"/>
+        <text class="ertitle" x="150" y="774" text-anchor="middle">OWNER_ACCOUNTS</text>
+        <text class="ersub" x="150" y="792" text-anchor="middle">アカウント（4ロール）</text>
+        <text class="ersub" x="150" y="808" text-anchor="middle">電話番号＋SMS認証</text>
+        <rect class="erbox" x="335" y="745" width="230" height="70" rx="10"/>
+        <text class="ertitle" x="450" y="774" text-anchor="middle">CONTRACTS</text>
+        <text class="ersub" x="450" y="792" text-anchor="middle">簡易HPの契約（1店舗1契約）</text>
+        <text class="ersub" x="450" y="808" text-anchor="middle">プラン・状態・次回請求日</text>
+        <rect class="erbox" x="645" y="745" width="230" height="70" rx="10"/>
+        <text class="ertitle" x="760" y="774" text-anchor="middle">INVOICES</text>
+        <text class="ersub" x="760" y="792" text-anchor="middle">請求（グループはまとめ請求）</text>
+        <text class="ersub" x="760" y="808" text-anchor="middle">請求時点の割引率を保存</text>
+        <rect class="erbox" x="35" y="835" width="230" height="70" rx="10"/>
+        <text class="ertitle" x="150" y="864" text-anchor="middle">OWNER_CLAIMS</text>
+        <text class="ersub" x="150" y="882" text-anchor="middle">オーナー申請</text>
+        <text class="ersub" x="150" y="898" text-anchor="middle">本人確認資料と照合して承認</text>
+        <rect class="erbox" x="335" y="835" width="230" height="70" rx="10"/>
+        <text class="ertitle" x="450" y="864" text-anchor="middle">UPDATE_LOGS</text>
+        <text class="ersub" x="450" y="882" text-anchor="middle">更新情報（変更前と変更後）</text>
+        <text class="ersub" x="450" y="898" text-anchor="middle">事後確認と元に戻す操作</text>
+
+        <!-- hub -->
+        <rect class="erhub" x="320" y="250" width="260" height="100" rx="12"/>
+        <text class="ertitle" x="450" y="292" text-anchor="middle" style="font-size:16px;">SENTO</text>
+        <text class="ersub" x="450" y="312" text-anchor="middle">基本情報・料金（本体テーブル）</text>
+        <text class="ersub" x="450" y="328" text-anchor="middle">id / 住所・位置情報 / ステータス</text>
+      </svg>
+      <figcaption>灰色の実線＝N:1参照・1:N子テーブル、点線（teal）＝中間テーブルを介したN:Nタグ付け。下段の PRICE_PLANS は料金区分（平日・土日祝・特定シーズン）を持つ1:N子テーブル、OWNER_GROUPS は sento.group_id（NULL可）からのN:1参照、GROUP_DISCOUNT_TIERS は店舗数に応じた割引率を持つ独立マスタ（グレーの点線＝論理的な参照）。破線の枠の運用・契約系5テーブルは、管理画面（アカウント・契約・請求・承認）の裏側で、sento_id／group_id で紐付く。</figcaption>
+    </figure>
+
+    <div class="callout" style="margin-bottom:32px;">
+      <h3>正規化の方針</h3>
+      <ul>
+        <li>検索フィルタで多用する項目（サウナ有無・駐車場有無など）はJOINが増えすぎないよう、1:1テーブルでも sento_id を主キー兼FKにして1クエリで結合しやすくする。</li>
+        <li><code>lat</code>／<code>lng</code> に複合索引（PostGIS へ移行後は <code>location</code> に GiST 索引）、<code>municipality</code> ＋ <code>prefecture_id</code> に複合索引、タグ系の中間テーブルは (sento_id, *_id) の複合主キーで索引を兼ねる。</li>
+        <li>将来的に検索が重くなったら、絞り込み頻度の高いbooleanだけ sento 本体にマテリアライズ（非正規化）する余地を残す。</li>
+      </ul>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">マスタ系</span><span class="note">N:1 で sento から参照</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>テーブル / 列</th><th>型</th><th>制約・説明</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">prefectures</td><td></td><td class="opt">都道府県マスタ（47行）</td></tr>
+          <tr><td>　id</td><td class="mono">smallint</td><td>PK</td></tr>
+          <tr><td>　name / name_kana</td><td class="mono">text</td><td>NOT NULL</td></tr>
+          <tr><td>　region</td><td class="mono">text</td><td class="opt">任意（関東／関西 等）</td></tr>
+          <tr><td>　is_published</td><td class="mono">boolean</td><td>NOT NULL DEFAULT false。true の県は検索サイトに掲載し、false の県は「準備中」と表示</td></tr>
+          <tr><td class="strong">unions</td><td></td><td class="opt">都道府県浴場組合マスタ</td></tr>
+          <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
+          <tr><td>　prefecture_id</td><td class="mono">smallint</td><td>FK → prefectures</td></tr>
+          <tr><td>　name / url</td><td class="mono">text</td><td></td></tr>
+          <tr><td class="strong">owner_groups</td><td></td><td class="opt">運営グループ（同一法人が運営する複数店舗）</td></tr>
+          <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
+          <tr><td>　name</td><td class="mono">text</td><td>NOT NULL。例：○○興産（梅の湯ほか3店）</td></tr>
+          <tr><td>　billing_contact</td><td class="mono">text</td><td class="opt">請求書の宛先。同一法人で1通にまとめる</td></tr>
+          <tr><td class="strong">service_settings</td><td></td><td class="opt">サービス全体の設定（1行だけ）</td></tr>
+          <tr><td>　id</td><td class="mono">smallint</td><td>PK。CHECK (id = 1)</td></tr>
+          <tr><td>　launch_date</td><td class="mono">date</td><td>NOT NULL。サービスの公開日。無料期間の起点</td></tr>
+          <tr><td>　paid_start_date</td><td class="mono">date</td><td>NOT NULL。有料の開始日。公開日の1年後。予告の表示にも使う</td></tr>
+          <tr><td>　monthly_price</td><td class="mono">integer</td><td>NOT NULL DEFAULT 500。税込。現在の月額</td></tr>
+          <tr><td class="strong">group_discount_tiers</td><td></td><td class="opt">グループ割引の段階（率はコードに埋め込まず、ここで変更可能にする）</td></tr>
+          <tr><td>　min_stores</td><td class="mono">smallint</td><td>PK。契約店舗数がこの数以上で適用（例：2／5／10）</td></tr>
+          <tr><td>　discount_percent</td><td class="mono">smallint</td><td>NOT NULL。例：10／15／20（案）</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">sento</span><span class="note">本体テーブル</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>列</th><th>型</th><th>制約・説明</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">id</td><td class="mono">uuid</td><td>PK</td></tr>
+          <tr><td class="strong">prefecture_id</td><td class="mono">smallint</td><td>FK → prefectures, NOT NULL</td></tr>
+          <tr><td>union_id</td><td class="mono">uuid</td><td class="opt">FK → unions, NULL可</td></tr>
+          <tr><td>group_id</td><td class="mono">uuid</td><td class="opt">FK → owner_groups, NULL可（単独店舗はNULL）</td></tr>
+          <tr><td class="strong">name / name_kana</td><td class="mono">text</td><td>NOT NULL</td></tr>
+          <tr><td>former_names</td><td class="mono">text[]</td><td class="opt"></td></tr>
+          <tr><td>description</td><td class="mono">text</td><td class="opt">紹介文。任意</td></tr>
+          <tr><td class="strong">municipality / address / postal_code</td><td class="mono">text</td><td>municipality は NOT NULL（階層検索キー）</td></tr>
+          <tr><td class="strong">lat / lng</td><td class="mono">real</td><td>公開時は必須（確認中は NULL 可）。(lat, lng) 複合索引で周辺検索（範囲検索）。PostGIS 移行時は <code>location geography(Point,4326)</code> ＋ GiST索引に置き換える</td></tr>
+          <tr><td>phone / established_year</td><td class="mono">text / smallint</td><td class="opt"></td></tr>
+          <tr><td class="strong">category</td><td class="mono">text</td><td>CHECK IN ('sento','super_sento') NOT NULL DEFAULT 'sento'。区分。一般の銭湯（公衆浴場）かスーパー銭湯か。検索サイトで区分ごとに絞り込む</td></tr>
+          <tr><td class="strong">operator_type</td><td class="mono">text</td><td>CHECK IN ('private','public') DEFAULT 'private'。公営施設も掲載対象</td></tr>
+          <tr><td class="strong">adult_price</td><td class="mono">integer</td><td>公開時は必須（確認中は NULL 可）。平日の大人料金（一覧・検索の表示用。元データは price_plans）</td></tr>
+          <tr><td>sauna_extra_fee</td><td class="mono">integer</td><td class="opt">sauna_extra_fee は種別ごとの追加料金のうち最安の値（検索・クイック情報の表示用。元データは sauna_facilities.extra_fee）</td></tr>
+          <tr><td>closed_days / special_closure_note</td><td class="mono">text</td><td class="opt"></td></tr>
+          <tr><td class="strong">status</td><td class="mono">text</td><td>CHECK IN ('published','pending','closed') DEFAULT 'pending'</td></tr>
+          <tr><td class="strong">hp_plan_status</td><td class="mono">text</td><td>CHECK IN ('none','contracted') DEFAULT 'none'。商流管理用</td></tr>
+          <tr><td class="strong">owner_confirmed_at</td><td class="mono">timestamptz</td><td>オーナーが内容を確認した日時。NULLは未確認</td></tr>
+          <tr><td class="strong">theme_color</td><td class="mono">text</td><td>CHECK IN ('beni','fuji','hinoki') DEFAULT 'beni'。メインカラー（湯あがりべに／富士あお／ヒノキいろ）。承認されたオーナーが変更可（契約の有無を問わない）</td></tr>
+          <tr><td>official_url / sns_url</td><td class="mono">text</td><td class="opt"></td></tr>
+          <tr><td class="strong">data_source</td><td class="mono">text</td><td>NOT NULL</td></tr>
+          <tr><td class="strong">last_verified_at</td><td class="mono">date</td><td>NOT NULL</td></tr>
+          <tr><td>created_at / updated_at</td><td class="mono">timestamptz</td><td></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">1:N（繰り返しデータ）</span><span class="note">sento に対して複数行</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>テーブル / 列</th><th>型</th><th>制約・説明</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">business_hours</td><td></td><td class="opt">曜日区分（平日／土日祝）の営業時間（男女共通）</td></tr>
+          <tr><td>　sento_id</td><td class="mono">uuid</td><td>FK → sento, NOT NULL</td></tr>
+          <tr><td>　weekday</td><td class="mono">smallint</td><td>CHECK BETWEEN 0 AND 7。0=日〜6=土、7=祝日。画面では「平日（月〜金）／土日祝でまとめる」か「曜日ごとに設定」を選んで入力し、まとめた場合は保存時に曜日ごとの行へ展開。休みの曜日は is_closed=true。7（祝日）の行は、祝日・振替休日にだけ曜日の行より優先して使う</td></tr>
+          <tr><td>　open_time / close_time</td><td class="mono">time</td><td></td></tr>
+          <tr><td>　is_closed</td><td class="mono">boolean</td><td>is_closed=true は終日休み。祝日の行（weekday=7）が無い店は、祝日も曜日どおりに営業／休みを判定する。UNIQUE(sento_id, weekday)。男湯・女湯共通のため性別の列は持たない</td></tr>
+          <tr><td class="strong">sauna_facilities / cold_bath_facilities</td><td></td><td class="opt">男女別。構造は同一で2テーブルに分割</td></tr>
+          <tr><td>　sento_id / gender</td><td class="mono">uuid / text</td><td>UNIQUE(sento_id, gender)（サウナは UNIQUE(sento_id, gender, sauna_type)）</td></tr>
+          <tr><td>　has_sauna, sauna_type（hot／low／mist）, temperature_c, capacity, extra_fee, has_loyly, loyly_schedule</td><td class="mono">各種</td><td class="opt">sauna_facilities側のみ</td></tr>
+          <tr><td>　has_cold_bath, temperature_c, water_source</td><td class="mono">各種</td><td class="opt">cold_bath_facilities側のみ</td></tr>
+          <tr><td class="strong">price_plans</td><td></td><td class="opt">料金区分（平日／土日祝／特定シーズン）。変更は即時反映し、update_logs に変更前後を残す</td></tr>
+          <tr><td>　sento_id / plan_type</td><td class="mono">uuid / text</td><td>UNIQUE(sento_id, plan_type)。plan_type は CHECK IN ('weekday','holiday','season')</td></tr>
+          <tr><td>　adult / child / infant</td><td class="mono">integer</td><td>adult は NOT NULL。child（中人）・infant（小人）は任意</td></tr>
+          <tr><td>　season_name / season_period</td><td class="mono">text</td><td class="opt">season のみ。名称（例：冬至ゆず湯）と適用期間・日</td></tr>
+          <tr><td class="strong">photos</td><td></td><td class="opt">写真素材</td></tr>
+          <tr><td>　sento_id / url</td><td class="mono">uuid / text</td><td>NOT NULL</td></tr>
+          <tr><td>　caption / sort_order / uploaded_at</td><td class="mono">text / smallint / timestamptz</td><td class="opt"></td></tr>
+          <tr><td class="strong">events</td><td></td><td class="opt">イベント（カレンダー表示・詳細ビューの元データ）</td></tr>
+          <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
+          <tr><td>　sento_id</td><td class="mono">uuid</td><td>FK → sento, NOT NULL</td></tr>
+          <tr><td>　title</td><td class="mono">text</td><td>NOT NULL</td></tr>
+          <tr><td>　event_date</td><td class="mono">date</td><td>NOT NULL。開始日。月間カレンダーの索引対象 (sento_id, event_date)</td></tr>
+          <tr><td>　event_end_date</td><td class="mono">date</td><td class="opt">複数日イベントの最終日。NULLは1日のみ。CHECK (event_end_date &gt;= event_date)。期間検索は (event_date, event_end_date) の範囲重複で行う</td></tr>
+          <tr><td>　start_time / end_time</td><td class="mono">time</td><td class="opt">終日イベントはNULL</td></tr>
+          <tr><td>　category</td><td class="mono">text</td><td>CHECK IN ('sauna','season','workshop','special')</td></tr>
+          <tr><td>　fee_text / detail</td><td class="mono">text</td><td class="opt"></td></tr>
+          <tr><td>　reservation_required</td><td class="mono">boolean</td><td>DEFAULT false</td></tr>
+          <tr><td>　reservation_note</td><td class="mono">text</td><td class="opt">予約方法・定員</td></tr>
+          <tr><td>　status</td><td class="mono">text</td><td>CHECK IN ('draft','published','cancelled','hidden') DEFAULT 'published'。hidden は運営による非公開（公開ページに出さない）</td></tr>
+          <tr><td>　created_at / updated_at</td><td class="mono">timestamptz</td><td></td></tr>
+          <tr><td class="strong">notices</td><td></td><td class="opt">お知らせ（公開ページの「お知らせ」。2年目以降は契約店舗だけ表示）</td></tr>
+          <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
+          <tr><td>　sento_id</td><td class="mono">uuid</td><td>FK → sento, NOT NULL</td></tr>
+          <tr><td>　title</td><td class="mono">text</td><td>NOT NULL</td></tr>
+          <tr><td>　body</td><td class="mono">text</td><td>任意</td></tr>
+          <tr><td>　is_pinned</td><td class="mono">boolean</td><td>DEFAULT false。先頭固定</td></tr>
+          <tr><td>　status</td><td class="mono">text</td><td>CHECK IN ('published','hidden') DEFAULT 'published'。運営が不適切な投稿を非公開化できる</td></tr>
+          <tr><td>　published_at / created_at</td><td class="mono">timestamptz</td><td>published_at は NOT NULL。即時反映のため予約公開は初期版では非対応</td></tr>
+          <tr><td class="strong">temporary_closures</td><td class="mono">sento_id, date, created_at</td><td class="opt">臨時休業日。登録と同時に公開ページと検索の営業判定に反映（契約の有無を問わない）。PK (sento_id, date)</td></tr>
+          <tr><td class="strong">page_daily_stats</td><td class="mono">sento_id, date, page_views, tel_taps, map_taps</td><td class="opt">公開ページの反応（日ごとの合計。閲覧者を特定する情報は保存しない）。PK (sento_id, date)</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">1:1（詳細の分割）</span><span class="note">sento_id が主キー兼FK</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>テーブル</th><th>主な列</th><th>備考</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">amenities</td><td class="mono">has_rest_area, rest_area_type, rest_area_capacity, totonoi_chair_count, has_food_corner, has_vending_machine, has_massage_chair, has_cut_salon, cut_salon_price_from, has_nail_salon, nail_salon_price_from, has_massage_service, massage_price_from, has_tv_manga_corner, has_coin_laundry, other_facility_1_name, other_facility_1_fee, other_facility_2_name, other_facility_2_fee</td><td class="opt">休憩・館内設備</td></tr>
+          <tr><td class="strong">parking</td><td class="mono">has_parking, capacity, fee_type, fee_amount, roof_type, has_bicycle_parking, bicycle_capacity, nearest_station, walk_minutes_from_station</td><td>roof_type は CHECK IN ('covered','uncovered','partial')</td></tr>
+          <tr><td class="strong">rental_amenities</td><td class="mono">towel_rental, towel_rental_fee, shampoo_provided, dryer_type, locker_type, has_baby_bed</td><td class="opt"></td></tr>
+          <tr><td class="strong">accessibility</td><td class="mono">wheelchair_accessible, accessibility_note, stroller_allowed, tattoo_policy, foreign_language_support, foreign_language_note</td><td>tattoo_policy は CHECK IN ('allowed','not_allowed','consult')</td></tr>
+          <tr><td class="strong">payment_info</td><td class="mono">credit_card_accepted, discount_ticket_available, discount_note</td><td class="opt">決済手段タグは別途 sento_payment_methods</td></tr>
+          <tr><td>onsen_detail</td><td class="mono">source_name, quality</td><td class="opt">天然温泉の銭湯のみ行を持つ（任意1:1）</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">N:N（タグ付け）</span><span class="note">中間テーブル経由</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>テーブル</th><th>型</th><th>説明</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">bath_types</td><td class="mono">id smallint PK, name text</td><td>電気風呂／ジェットバス／薬湯／炭酸泉／露天風呂 等</td></tr>
+          <tr><td class="strong">sento_bath_types</td><td class="mono">sento_id, bath_type_id</td><td>複合PK (sento_id, bath_type_id)</td></tr>
+          <tr><td class="strong">payment_methods</td><td class="mono">id smallint PK, name text</td><td>PayPay／各種交通系IC 等</td></tr>
+          <tr><td class="strong">sento_payment_methods</td><td class="mono">sento_id, payment_method_id</td><td>複合PK (sento_id, payment_method_id)</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="datablock">
+      <div class="datacat"><span class="name">運用・契約系</span><span class="note">アカウント・契約・承認。sento_id または group_id で紐付く（ER図では線を省略）</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>テーブル / 列</th><th>型</th><th>制約・説明</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">owner_accounts</td><td></td><td class="opt">アカウント（SMS認証のログイン主体）。4ロールを1テーブルで持つ。整合性: CHECK で owner は sento_id 必須、group_owner は group_id 必須、staff／admin は両方NULL。</td></tr>
+          <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
+          <tr><td>　phone</td><td class="mono">text</td><td>UNIQUE NOT NULL。ログインID（電話番号＋SMS認証）</td></tr>
+          <tr><td>　role</td><td class="mono">text</td><td>CHECK IN ('owner','group_owner','staff','admin') NOT NULL</td></tr>
+          <tr><td>　sento_id</td><td class="mono">uuid</td><td>FK → sento。role=owner のみ値を持つ</td></tr>
+          <tr><td>　group_id</td><td class="mono">uuid</td><td>FK → owner_groups。role=group_owner のみ値を持つ</td></tr>
+          <tr><td>　display_name / last_login_at</td><td class="mono">text / timestamptz</td><td>任意</td></tr>
+          <tr><td>　is_active</td><td class="mono">boolean</td><td>DEFAULT true。無効化で即ログイン不可</td></tr>
+          <tr><td class="strong">contracts</td><td></td><td class="opt">簡易HPの契約（1店舗1契約）。sento.hp_plan_status は、この表の status=active から更新する表示用の値（元データは contracts）。</td></tr>
+          <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
+          <tr><td>　sento_id</td><td class="mono">uuid</td><td>FK → sento, NOT NULL。有効な契約は1店舗1件（status=active の部分UNIQUE）</td></tr>
+          <tr><td>　plan</td><td class="mono">text</td><td>CHECK IN ('basic') NOT NULL。将来の2段階プランで 'premium' を追加</td></tr>
+          <tr><td>　status</td><td class="mono">text</td><td>CHECK IN ('active','past_due','canceled') NOT NULL。past_due／canceled は未契約と同じ扱い（基本の掲載のみ。データは保持）</td></tr>
+          <tr><td>　monthly_price</td><td class="mono">integer</td><td>NOT NULL。現在の請求に使う月額（税込）。料金設定を変えると次の請求分から更新する</td></tr>
+          <tr><td>　started_at / canceled_at / next_billing_date</td><td class="mono">date</td><td>started_at は NOT NULL</td></tr>
+          <tr><td>　cancel_scheduled_date</td><td class="mono">date</td><td>解約予定日。値がある間は「解約予定」（status は active のまま）。取り消すと NULL に戻す。NULL可</td></tr>
+          <tr><td>　payment_customer_id</td><td class="mono">text</td><td>決済事業者の顧客ID。カード番号は自社で保持しない</td></tr>
+          <tr><td class="strong">invoices</td><td></td><td class="opt">請求（単独店舗は店舗ごと、グループは1通にまとめる）</td></tr>
+          <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
+          <tr><td>　group_id / sento_id</td><td class="mono">uuid</td><td>どちらか一方のみ値を持つ（CHECK）。グループ契約は group_id、単独店舗は sento_id</td></tr>
+          <tr><td>　billing_month</td><td class="mono">date</td><td>NOT NULL。請求対象月</td></tr>
+          <tr><td>　store_count</td><td class="mono">smallint</td><td>NOT NULL。請求時点の契約店舗数</td></tr>
+          <tr><td>　discount_percent</td><td class="mono">smallint</td><td>NOT NULL。請求時点の割引率を group_discount_tiers から写して保存（後で率を変えても過去の請求は変わらない）</td></tr>
+          <tr><td>　subtotal / total</td><td class="mono">integer</td><td>NOT NULL。割引前／割引後</td></tr>
+          <tr><td>　status</td><td class="mono">text</td><td>CHECK IN ('draft','issued','paid','failed')</td></tr>
+          <tr><td>　issued_at</td><td class="mono">timestamptz</td><td>任意</td></tr>
+          <tr><td class="strong">owner_claims</td><td></td><td class="opt">オーナー申請（「この銭湯は自分の店舗です」）</td></tr>
+          <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
+          <tr><td>　sento_id</td><td class="mono">uuid</td><td>FK → sento, NOT NULL</td></tr>
+          <tr><td>　applicant_name / applicant_phone</td><td class="mono">text</td><td>NOT NULL</td></tr>
+          <tr><td>　evidence_url</td><td class="mono">text</td><td>本人確認資料の保管先（非公開ストレージ）</td></tr>
+          <tr><td>　applicant_role</td><td class="mono">text</td><td class="opt">申請者の立場（経営者／店長 等）。任意</td></tr>
+          <tr><td>　reject_reason</td><td class="mono">text</td><td>差し戻しの理由。status=rejected のときは必須</td></tr>
+          <tr><td>　status</td><td class="mono">text</td><td>CHECK IN ('pending','approved','rejected') DEFAULT 'pending'</td></tr>
+          <tr><td>　reviewed_by / reviewed_at</td><td class="mono">uuid / timestamptz</td><td>運営スタッフ</td></tr>
+          <tr><td>　created_account_id</td><td class="mono">uuid</td><td>FK → owner_accounts。承認時に発行したアカウント。NULL可</td></tr>
+          <tr><td class="strong">update_logs</td><td></td><td class="opt">更新情報（運営管理画面の更新履歴。誰が・いつ・何を変えたか）</td></tr>
+          <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
+          <tr><td>　sento_id</td><td class="mono">uuid</td><td>FK → sento, NOT NULL。索引 (sento_id, created_at)</td></tr>
+          <tr><td>　kind</td><td class="mono">text</td><td>CHECK IN ('basic','hours','price','facility','photo','notice','event','contract') NOT NULL。更新情報の種別</td></tr>
+          <tr><td>　summary</td><td class="mono">text</td><td>NOT NULL。画面に出す1行の内容（例：「大人料金 500円 → 520円」）</td></tr>
+          <tr><td>　actor_type / actor_id</td><td class="mono">text / uuid</td><td>actor_type は CHECK IN ('owner','staff','import')。actor_id は owner_accounts（取り込みは NULL）</td></tr>
+          <tr><td>　before_value / after_value</td><td class="mono">jsonb</td><td>変更前と変更後の値。「元に戻す」は before_value を書き戻す。NULL可（追加・削除など）</td></tr>
+          <tr><td>　status</td><td class="mono">text</td><td>CHECK IN ('applied','reverted') DEFAULT 'applied'</td></tr>
+          <tr><td>　needs_review</td><td class="mono">boolean</td><td>NOT NULL DEFAULT false。店舗名・住所・区分をオーナー／取り込みが変えたときは true</td></tr>
+          <tr><td>　reviewed_by / reviewed_at</td><td class="mono">uuid / timestamptz</td><td>「確認した」「元に戻す」を行った運営スタッフ。NULL可</td></tr>
+          <tr><td>　created_at</td><td class="mono">timestamptz</td><td>NOT NULL。索引 (created_at desc)。運営管理画面の「更新情報」の並び順</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">管理画面設計</div>
+    <h2>2つの管理画面 — オーナー用と運営用は分ける</h2>
+    <p class="lead">「自分の銭湯だけ触れる」オーナー用と、「全件・マスタ・承認を扱う」運営用は権限もUIも別物。オーナー用は簡易HP商品そのものの価値になるので、迷わせない設計が最優先。</p>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>オーナー管理画面</h3>
+        <p>オーナー申請を承認された人が使う（契約の有無を問わない）。自分の銭湯のみ編集可能（グループ契約の場合は所属する全店舗）。ログイン後は「今どう見えているか」がすぐ分かることを最優先にする。</p>
+      </div>
+      <div class="card">
+        <h3>運営管理画面</h3>
+        <p>社内スタッフ用。全銭湯の編集・ステータス管理、オーナー申請の承認、マスタデータ（都道府県／組合／タグ）の管理を行う。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">画面構成</div>
+    <h2>オーナー管理画面のIA</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>画面</th><th>できること</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">ログイン</td><td>電話番号＋SMS認証を第一候補にする。オーナー層は高齢者が多く、メール／パスワード管理が定着していない前提で設計する。</td></tr>
+          <tr><td class="strong">ダッシュボード</td><td>上から順に、(1)今日の公開ページの表示（今営業中／定休日、本日の営業時間、臨時休業日の登録・取り消し、同じ日のイベントがある場合の注意、お知らせを書くボタン。運営も店舗編集で登録できる。公開カレンダーの該当イベントには「臨時休業」と表示し、中止はオーナーが判断する）、(2)対応が必要なこと（未保存の変更・支払い失敗・解約予定・運営が変更した項目・初期情報の確認のお願い。内容を直して保存するか「内容に間違いはありません」を押すと確認済み。2年目以降の未契約の店舗は、確認後も公開ページの「確認前」の表示が残ることを伝える）、(3)情報の不足や古さ（写真なし・料金や紹介文の空欄・日付を過ぎたお知らせ・60日以上の未更新）、(4)利用者の反応（閲覧・電話ボタン・地図の回数を今月と前月で比較）、(5)これからの予定（近いイベント3件と公開中のお知らせ）、(6)契約の状況（1年目は無料期間の残り日数）。多店舗は他の店舗の(2)(3)の件数も表示する。下に公開ページのプレビューとクイック操作。他店との順位や比較は表示しない。</td></tr>
+          <tr><td class="strong">基本情報</td><td>店舗名・区分（銭湯／スーパー銭湯）・住所・電話・紹介文・営業時間・料金を編集。保存するとすぐ公開ページへ反映する（入力中の内容は公開しない）。保存と取り消しは画面ごと（基本情報／設備情報）。未保存の変更はダッシュボードに表示し、ページを離れるときは確認する。入力中に運営が同じ項目を変更した場合は、保存時にどちらを残すかを選ぶ。</td></tr>
+          <tr><td class="strong">設備情報</td><td>設備系のデータモデルをそのままサブタブに対応させる（浴槽／サウナ／水風呂／休憩／サロン・サービス／駐車場／レンタル／バリアフリー／決済 等）。</td></tr>
+          <tr><td class="strong">お知らせ</td><td>臨時休業などの告知を投稿・編集・削除。即時反映。</td></tr>
+          <tr><td class="strong">イベント</td><td>イベントの登録・編集・中止・削除。登録フォームはタイトル／開催日／終了日（複数日のみ）／時間／カテゴリ／料金／予約／詳細。その銭湯の公開ページのカレンダーに即時反映。</td></tr>
+          <tr><td class="strong">写真管理</td><td>アップロード・並び替え・削除。</td></tr>
+          <tr><td class="strong">契約・請求</td><td>1年目は「無料期間」と終了日、2年目からの月額と、契約しない場合に非表示になる内容を表示。2年目以降は、プラン確認、支払い方法変更、請求書ダウンロード。グループ契約の場合は、適用中の割引率（例：3店舗 10%OFF）と店舗ごとの内訳、まとめた請求額を表示。2年目以降、未契約の店舗はこの画面から申し込む。解約もこの画面で行う（確認のうえ解約予定にし、終了日を表示する。それまでは取り消せる）。解約予定の店舗は、次回の請求額にも、グループ割引の店舗数にも含めない。運営が解約予定にした場合も同じように表示する。</td></tr>
+          <tr><td class="strong">店舗切り替え</td><td>グループに属するオーナーのみ。画面上部のメニューから、管理する銭湯を切り替える（1回のログインで全店舗を編集）。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout" style="margin:24px 0 32px;">
+      <h3>即時反映と事後確認</h3>
+      <ul>
+        <li>情報の変更は、承認を待たず<strong>すべて即時反映</strong>する — 本人確認を済ませたオーナー自身が一番よく知っている情報で、承認待ちの間に古い料金が表示され続けるのを避ける。</li>
+        <li>運営は「更新情報」で<strong>事後確認</strong>する。変更前と変更後を記録し、誤入力や不審な改変は元に戻せる。店舗名・住所・区分の変更には「要確認」の印を付ける。承認が必要なのは、オーナー申請（本人確認）だけ。</li>
+      </ul>
+    </div>
+
+    <figure class="erd">
+      <svg viewBox="0 0 900 520" role="img" aria-label="オーナー管理画面の設備情報編集画面のワイヤーフレーム。左に基本情報・営業時間・設備情報などのサイドバー、中央に浴槽・サウナ・水風呂などのタブと選択中のサウナタブのフォーム項目（男女別のサウナ有無トグル、サウナ種別、設定温度、追加料金、ロウリュ実施）、右に公開ページのプレビューカードを配置">
+        <rect class="wf-frame" x="1" y="1" width="898" height="518" rx="10"/>
+
+        <!-- topbar -->
+        <rect class="wf-topbar" x="1" y="1" width="898" height="48" rx="10"/>
+        <rect class="wf-topbar" x="1" y="25" width="898" height="24"/>
+        <text class="ertitle" x="24" y="30" text-anchor="start">銭湯ナビ オーナー管理画面</text>
+        <text class="wf-navtext" x="876" y="30" text-anchor="end">梅の湯 ／ ログアウト</text>
+
+        <!-- sidebar -->
+        <rect class="wf-panel" x="1" y="49" width="170" height="469"/>
+        <text class="wf-navtext" x="24" y="94">基本情報</text>
+        <text class="wf-navtext" x="24" y="144">営業時間</text>
+        <rect class="wf-activebg" x="1" y="175" width="170" height="36"/>
+        <rect class="wf-activebar" x="1" y="175" width="4" height="36"/>
+        <text class="wf-navactive" x="24" y="198">設備情報</text>
+        <text class="wf-navtext" x="24" y="244">お知らせ</text>
+        <text class="wf-navtext" x="24" y="294">写真</text>
+        <text class="wf-navtext" x="24" y="344">契約・請求</text>
+
+        <!-- main -->
+        <line class="wf-line" x1="190" y1="96" x2="710" y2="96"/>
+        <text class="wf-tabtext" x="190" y="86">浴槽</text>
+        <text class="wf-tabactive" x="252" y="86">サウナ</text>
+        <rect class="wf-activebar" x="252" y="92" width="42" height="3"/>
+        <text class="wf-tabtext" x="314" y="86">水風呂</text>
+        <text class="wf-tabtext" x="376" y="86">休憩</text>
+        <text class="wf-tabtext" x="438" y="86">駐車場</text>
+        <text class="wf-tabtext" x="500" y="86">…</text>
+
+        <!-- form rows -->
+        <text class="wf-label" x="190" y="140">サウナ有無（男湯）</text>
+        <rect class="wf-toggle-on" x="650" y="128" width="30" height="16" rx="8"/>
+        <circle class="wf-dot" cx="672" cy="136" r="6"/>
+
+        <text class="wf-label" x="190" y="192">サウナ有無（女湯）</text>
+        <rect class="wf-toggle-on" x="650" y="180" width="30" height="16" rx="8"/>
+        <circle class="wf-dot" cx="672" cy="188" r="6"/>
+
+        <text class="wf-label" x="190" y="244">サウナ種別（高温／低温／ミスト）</text>
+        <rect class="wf-field" x="560" y="228" width="150" height="28" rx="6"/>
+        <text class="wf-value" x="574" y="247">ドライサウナ</text>
+        <path d="M694,238 l6,6 l6,-6" class="wf-line" fill="none"/>
+
+        <text class="wf-label" x="190" y="296">設定温度</text>
+        <rect class="wf-field" x="560" y="280" width="70" height="28" rx="6"/>
+        <text class="wf-value" x="574" y="299">90</text>
+        <text class="wf-label" x="638" y="299">℃</text>
+
+        <text class="wf-label" x="190" y="348">サウナ追加料金</text>
+        <rect class="wf-field" x="560" y="332" width="90" height="28" rx="6"/>
+        <text class="wf-value" x="574" y="351">300</text>
+        <text class="wf-label" x="658" y="351">円</text>
+
+        <text class="wf-label" x="190" y="400">ロウリュ実施</text>
+        <rect class="wf-toggle-on" x="560" y="388" width="30" height="16" rx="8"/>
+        <circle class="wf-dot" cx="582" cy="396" r="6"/>
+        <rect class="wf-field" x="606" y="384" width="104" height="28" rx="6"/>
+        <text class="wf-value" x="618" y="403">土日 15時〜</text>
+
+        <line class="wf-line" x1="190" y1="156" x2="710" y2="156"/>
+        <line class="wf-line" x1="190" y1="208" x2="710" y2="208"/>
+        <line class="wf-line" x1="190" y1="260" x2="710" y2="260"/>
+        <line class="wf-line" x1="190" y1="312" x2="710" y2="312"/>
+        <line class="wf-line" x1="190" y1="364" x2="710" y2="364"/>
+        <line class="wf-line" x1="190" y1="416" x2="710" y2="416"/>
+
+        <rect class="wf-btn" x="616" y="460" width="94" height="36" rx="8"/>
+        <text class="wf-btntext" x="663" y="483" text-anchor="middle">保存する</text>
+
+        <!-- preview panel -->
+        <line class="wf-line" x1="730" y1="49" x2="730" y2="518"/>
+        <text class="ersub" x="815" y="76" text-anchor="middle">公開ページ プレビュー</text>
+        <rect class="wf-panel" x="746" y="94" width="138" height="92" rx="8" stroke="var(--line-strong)" stroke-width="1"/>
+        <text class="ertitle" x="815" y="118" text-anchor="middle" style="font-size:13px;">梅の湯</text>
+        <rect class="wf-chip" x="758" y="132" width="46" height="20" rx="10"/>
+        <text class="wf-chiptext" x="781" y="146" text-anchor="middle">サウナ</text>
+        <rect class="wf-chip" x="810" y="132" width="52" height="20" rx="10"/>
+        <text class="wf-chiptext" x="836" y="146" text-anchor="middle">水風呂</text>
+        <text class="wf-label" x="815" y="172" text-anchor="middle" style="font-size:11px;">定休日: 月曜</text>
+        <text class="ersub" x="815" y="212" text-anchor="middle">保存すると</text>
+        <text class="ersub" x="815" y="226" text-anchor="middle">即座に反映されます</text>
+      </svg>
+      <figcaption>設備情報タブは、設備系のデータモデルをそのままサブタブに割り当てる。右のプレビューが「保存＝公開」の即時性を可視化する。</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="eyebrow">画面構成</div>
+    <h2>運営管理画面のIA</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>画面</th><th>できること</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">銭湯一覧</td><td>都道府県・区分（銭湯／スーパー銭湯）・ステータス（公開／確認中／閉店）・データソース・お店の確認（確認前／確認済み）で絞り込み検索。一覧には確認状態の列を出し、確認を促す相手がわかるようにする。一覧には区分の列を出す。一括操作（ステータス変更・CSV出力）。</td></tr>
+          <tr><td class="strong">更新情報</td><td>全銭湯の更新履歴を新しい順に一覧（日時・銭湯・種別・内容・更新者・状態）。内容は変更前と変更後を示す。種別（基本情報・営業時間・料金・設備・写真・お知らせ・イベント・契約）と「要確認」で絞り込み、店舗名で検索できる。更新者はオーナー／運営／データ取り込み。状態は反映済み／元に戻した。店舗名・住所・区分の変更（オーナー・データ取り込みによるもの）には「要確認」の印が付き、「確認した」で消す。基本情報・営業時間・料金・設備の変更は「元に戻す」で取り消せる。オーナーが同じ項目を続けて直した場合は1行にまとめ、元の値に戻した場合は行を残さない。データは <code>update_logs</code>。</td></tr>
+          <tr><td class="strong">銭湯詳細編集</td><td>オーナー画面の全項目（区分：銭湯／スーパー銭湯を含む）に加え、運営主体・ステータス、データソース・最終確認日・所属組合など内部メタ情報を編集。保存するとすぐ反映し、更新情報に記録する。</td></tr>
+          <tr><td class="strong">データ取り込み</td><td>都道府県オープンデータ（CSV）・現地取材データ・AI収集データの一括インポート。取り込み時に重複候補を検出して手動マージ。緯度・経度や大人料金がない店舗は「確認中」で登録し、揃ってから公開する。</td></tr>
+          <tr><td class="strong">オーナー申請承認</td><td>「この銭湯は自分の店舗です」という申請を確認し、本人確認資料と照合して権限を付与。</td></tr>
+          <tr><td class="strong">マスタ管理</td><td>都道府県・組合・浴槽タグ・決済手段タグのCRUD。</td></tr>
+          <tr><td class="strong">イベント管理</td><td>全銭湯のイベントを横断検索。不適切な投稿の非公開化、中止イベントの確認。</td></tr>
+          <tr><td class="strong">HP契約管理</td><td>契約中一覧、請求ステータス、解約予定の把握、契約の登録。解約は確認のうえ解約予定にし、次の請求日で終了する（それまでは取り消せる）。</td></tr>
+          <tr><td class="strong">料金設定</td><td>公開日と2年目以降の月額の設定（adminのみ）。無料と有料は日付で自動的に切り替わる。変更は更新情報に記録する。</td></tr>
+          <tr><td class="strong">グループ管理</td><td>運営グループの作成、所属店舗の紐付け、割引段階（店舗数）と割引率の設定（adminのみ）、まとめ請求の発行。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">権限設計</div>
+    <h2>ロールは4種類</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>ロール</th><th>スコープ</th><th>できること</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">owner（オーナー）</td><td>自分のsento 1件のみ</td><td>基本情報・料金・営業時間・設備・お知らせ・イベント・写真を即時編集。</td></tr>
+          <tr><td class="strong">group_owner（グループオーナー）</td><td>グループに属する全sento</td><td>ownerと同じ編集権限を、所属する全店舗に対して持つ。店舗切り替えで管理し、グループ全体の請求内容を確認できる。</td></tr>
+          <tr><td class="strong">staff（運営スタッフ）</td><td>全sento</td><td>全件編集、ステータス変更、更新情報の事後確認（元に戻す）、オーナー申請の承認。</td></tr>
+          <tr><td class="strong">admin（管理者）</td><td>全体</td><td>staff権限に加え、マスタ管理・他アカウントの権限付与・契約/請求データへのアクセス・グループ割引率の設定（staffは閲覧のみ）・料金設定（公開日と月額）。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">検索サイト設計</div>
+    <h2>都道府県から掘り下げる — サイトの主役の導線</h2>
+    <p class="lead">「都道府県 → 銭湯一覧 → 詳細ページ」の導線（市区町村ページは設けない）。URLは <code>/</code>（位置情報から決めた都道府県のページ。位置情報が取れない場合は全国の都道府県一覧）、<code>/all</code>（全国の都道府県一覧）、<code>/{都道府県}</code>、<code>/sento/{id}</code> の階層にして、SEOの評価を各階層ページに集める。PC版とモバイル版をモックアップに用意（検索サイト（PC）／（モバイル））。</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>画面</th><th>表示内容</th><th>元データ</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">全国の都道府県一覧</td><td>ヒーロー（現在地の都道府県トップへ戻るボタン。位置情報が取れない場合は「現在地をもう一度取得する」ボタン）／地域（北海道・東北〜九州・沖縄の6地方）ごとの47都道府県ボタン（掲載軒数または「準備中」付き）。都道府県のプルダウンは設けない。サイトのロゴからは、現在地の都道府県ページへ戻る（位置情報が取れない場合はこの一覧）。</td><td class="mono">prefectures / sento</td></tr>
+          <tr><td class="strong">都道府県ページ（各県のトップ）</td><td>サイトの最初のページ。47都道府県それぞれにトップページを持ち、<code>/</code> を開くと端末の位置情報から最も近い都道府県のページを初期表示する（位置情報の確認中は「現在地を確認中」を表示）。位置情報を取得できない場合（許可しない・非対応・時間切れ）は、特定の県を表示せず、全国の都道府県一覧を表示して選んでもらう（「現在地をもう一度取得する」も置く）。確認中の画面にも「都道府県を選ぶ」を置く。ページ上部に「現在地から選び直す」と「他の都道府県を選ぶ」（全国の一覧へ）を置く。ほかのページへ移動した後で位置情報が届いても、表示中のページは切り替えない。位置情報は端末内だけで使い、外部へ送らない。内容は、都道府県名と掲載数／PR枠（注目の銭湯2軒）／銭湯の一覧。市区町村ごとのページは設けず、一覧は県全体を1つにまとめる。一覧の初期表示は「今営業中」で絞り込み、現在地から近い順に並べる（位置情報がなければ県の中心からの距離の目安）。各カードに距離（直線距離）を出す。区分の切り替え（すべて／銭湯／スーパー銭湯。各区分の件数付き）／絞り込み（今営業中・サウナ・水風呂・露天風呂・駐車場・深夜営業（25時〜）・公営施設）／並び替え（近い順＝初期値／おすすめ＝本日営業中の店を上に／料金が安い順／遅くまで営業）／件数表示／銭湯カード（店名・スーパー銭湯のバッジ・今営業中バッジ・住所と距離・営業時間・大人料金・設備タグ）。条件に合う銭湯がなければ「絞り込みを解除」ボタン。準備中の県は案内文のみ。</td><td class="mono">prefectures / sento / business_hours / sauna_facilities ほか / PR枠（広告） / operator_type</td></tr>
+          <tr><td class="strong">銭湯詳細ページ</td><td>次の「公開ページ設計」の1ページサイト（2年目以降の未契約の店舗は基本の掲載だけ）。一覧のカードの「詳細ページを見る」から遷移。</td><td class="mono">公開ページ設計を参照</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout" style="margin-top:20px;">
+      <h3>ポイント</h3>
+      <ul>
+        <li>位置情報の取得は検索サイト（都道府県ページ・全国の一覧）だけで行う。銭湯の公開ページ（詳細）・オーナー管理画面・運営管理画面では取得せず、許可の確認も出さない。取得した位置は端末内だけで使い、外部へ送らず、サーバーにも保存しない。</li>
+        <li>全国47都道府県を最初から並べ、掲載のない県は「準備中」にする（現在の掲載は最初の都道府県である神奈川県のみ）。掲載を広げる順番（次に決めること）が、そのまま画面に見える。</li>
+        <li>PR枠は都道府県ページの上部に置く（収益モデルの「掲載順位／PR枠」）。広告であることが分かるよう「PR」バッジを付ける。ただしモバイル版の検索サイトでは、画面が狭く一覧を押し下げるため、上部には置かず、画面の下段に被せて張り付き（スクロールしても常に表示。端末の下端の操作と干渉しないよう、画面の下端から24px浮かせ、ホームバーのある端末ではその高さも加える）で、「PR」バッジ付きの店舗バナー（店名・営業時間・大人料金・詳しく›）として入れる。バナーは複数店舗を約4秒ごとに横へ自動スライドし、下のドットで任意の店舗に切り替えられる（ドットの押せる範囲は、見た目の大きさによらず縦44px・横36pxを確保）。ドットを押したあとは、押した店を読めるよう、約8秒間は自動スライドを止める（最大3店舗）。広告を出す店が本日休みだと行けない店を勧めてしまうため、バナーに出すのは、画面の日付・時刻で営業中の店だけとする。営業中の店がなければバナー自体を出さない。このとき、バナーに被らないよう確保していた一覧下の余白も、あわせて小さくする。バナーの右上に閉じるボタン（×。見た目は直径32px、押せる範囲は指で押しやすい44px四方）を置き、押すとそのページではバナーを閉じて余白も小さくする。別のページへ移ると、再び表示する。</li>
+        <li>「今営業中」は、公開ページと同じ判定（臨時休業日・定休日・本日の区分の営業時間・祝日の扱い）を一覧でも使う。一覧のカードの営業時間・今営業中／営業時間外／本日定休日／臨時休業の表示・設備タグ・大人料金は、各銭湯の公開ページと同じデータを参照するため、オーナーが管理画面で変更すると一覧にも反映される（モックアップでは梅の湯のカードが連動）。モックアップの検索サイトにも、公開ページと同じ日付・時刻のデモ切り替え（◀ 日付 ▶、6:00／12:00／18:00／24:00。初期値は12/18（金）18:00）を置き、祝日を含めた営業中判定の変化を確かめられる。</li>
+        <li>絞り込みは設備の有無（サウナ・水風呂・露天風呂・駐車場・レンタルタオル）と営業条件（今営業中・深夜営業）、運営主体（公営）。条件を重ねるとAND検索。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">公開ページ設計</div>
+    <h2>簡易HP商品の中身 — 1ページで完結する銭湯の公式サイト</h2>
+    <p class="lead">オーナーが管理画面で入力した内容がそのまま表示される1ページサイト。検索流入の多くはモバイルなので、PC版とモバイル版を同じ情報構成で用意する。クリックで動くモックアップは <code>mockup/銭湯ナビ_イベント機能モックアップ.html</code>（公開ページ PC／モバイル）。</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>セクション</th><th>表示内容</th><th>元データ</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">確認前の表示</td><td>契約していない店舗（2年目以降）と、オーナーがまだ内容を確認していない店舗には、店名の近くに「お店の確認前の情報です」と表示する（基本情報か設備情報を保存するか、ダッシュボードの「内容に間違いはありません」を押すと確認済み。sento.owner_confirmed_at が NULL の間は未確認。運営の編集では確認済みにしない）</td><td class="mono">sento / contracts</td></tr>
+          <tr><td class="strong">ヒーロー</td><td>店名・区分バッジ（スーパー銭湯のみ。オーナー画面の区分と連動）・紹介文・「本日営業中」バッジ・設備タグ（サウナ／水風呂／駐車場 等）・電話／地図ボタン</td><td class="mono">sento / 設備テーブル</td></tr>
+          <tr><td class="strong">クイック情報</td><td>本日の営業時間・定休日・大人料金・サウナ追加料金（種別ごとの最安値）。本日の営業時間は、まとめ入力の店は平日／土日祝で、曜日ごと入力の店は本日の曜日で決める（大人料金は平日／土日祝で切り替える）（特定シーズン料金の期間中は特定料金を優先。祝日・振替休日は内閣府公表の祝日一覧を年次で取り込んで判定し、「土日祝」の扱いにする。祝日の扱いは business_hours の weekday=7 の行で持つ（is_closed=true なら祝日は休み、営業時間つきなら定休日の曜日と重なっても祝日は営業、行が無ければ曜日どおり）。オーナー画面の営業時間には「祝日の扱い」の選択欄があり、「曜日どおり」（weekday=7 の行なし）／「休み」（is_closed=true）／「時間を指定」（営業時間の入力欄が現れ、その時間で営業）から選ぶ（weekday=7 の行に対応）。モックアップには2026〜2027年の祝日（振替休日・国民の休日を含む）を内蔵し、日付を選ぶと自動で判定する）。「本日営業中」バッジは、定休日でなく、現在時刻が本日区分の営業時間内のときだけ表示し、それ以外は「営業時間外」「本日定休日」と表示する。臨時休業日（temporary_closures）の当日は、定休日や営業時間より優先してバッジと本日の営業時間に「臨時休業」と表示する</td><td class="mono">business_hours / sento</td></tr>
+          <tr><td class="strong">お知らせ</td><td>臨時休業の理由などの告知。管理画面で投稿すると即時反映。お知らせを投稿しても営業中の判定は変わらないため、休業日は別に登録する（temporary_closures）</td><td class="mono">お知らせ</td></tr>
+          <tr><td class="strong">設備・サービス</td><td>サウナは「高温／低温／ミスト」の3種別を男湯・女湯の2列で並べ（男湯の列は薄い青、女湯の列は薄い赤の背景。管理画面の設備入力と、水風呂のカードの男湯・女湯も同じ色分け）、有無・温度・定員・追加料金を表で表示。浴槽／水風呂／休憩／サロン・サービス（カット・爪切り・マッサージの「○○円〜」）／駐車場（台数・屋根）／決済・レンタル／その他設備（入力がある場合のみ、名称と金額）はカード表示</td><td class="mono">sauna_facilities 他</td></tr>
+          <tr><td class="strong">料金</td><td>平日／土日祝／特定（シーズン）の3列の表。行は大人・中人・小人。特定料金は名称と適用期間を併記</td><td class="mono">price_plans</td></tr>
+          <tr><td class="strong">営業時間</td><td>男湯・女湯共通の1列。行は「平日」「土日祝」「祝日」「定休日」で表示。オーナーが「曜日ごとに設定」を選んだ店は、平日・土日祝の2行が「月曜〜日曜」の7行に変わる（曜日ごとに時間が異なる銭湯に対応）。今日以降の臨時休業日がある場合は「臨時休業」の行に日付を並べる</td><td class="mono">business_hours</td></tr>
+          <tr><td class="strong">写真</td><td>メイン写真＋サムネイル。サムネイルのクリックでメイン切替（PC版）</td><td class="mono">photos</td></tr>
+          <tr><td class="strong">イベント</td><td>月間カレンダー（時刻・タイトル入りのカテゴリ色バー。複数日イベントは日をまたぐ1本のバー）。バーにマウスを乗せると詳細、押すと詳細パネルを表示。月切り替え対応。臨時休業日に重なるイベントは、タイトルに「臨時休業」と表示する（中止はオーナーが判断する）</td><td class="mono">events</td></tr>
+          <tr><td class="strong">アクセス</td><td>地図・住所・最寄り駅からの徒歩分数・駐車場情報</td><td class="mono">sento / parking</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid2" style="margin-top:24px;">
+      <div class="card">
+        <h3>PC版</h3>
+        <p>幅960pxの1カラム。ヒーロー直下にクイック情報バーを重ねて、料金・営業時間を最初の画面で伝える。</p>
+      </div>
+      <div class="card">
+        <h3>モバイル版</h3>
+        <p>設備カードは2列。画面下部に「電話する」「地図で見る」の固定ボタンを置き、検索流入からの来店・問い合わせ導線を最短にする。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">公開ページ設計</div>
+    <h2>メインカラーは3色から選べる</h2>
+    <p class="lead">銭湯ごとに雰囲気を出せるよう、ブランドカラー（ボタン・選択中のタブ・お知らせの縁・選択中のサムネイル枠）を3色から選択する。デフォルトは湯あがりべに。</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>色名</th><th>カラーコード</th><th>ボタン上の文字色</th></tr></thead>
+        <tbody>
+          <tr><td class="strong"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#E66B5B;vertical-align:-2px;margin-right:8px;"></span>湯あがりべに</td><td class="mono">#E66B5B</td><td>濃い茶（#2B1B12）</td></tr>
+          <tr><td class="strong"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#2B72A1;vertical-align:-2px;margin-right:8px;"></span>富士あお</td><td class="mono">#2B72A1</td><td>白（#FFF7EF）</td></tr>
+          <tr><td class="strong"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#D8C09D;vertical-align:-2px;margin-right:8px;"></span>ヒノキいろ</td><td class="mono">#D8C09D</td><td>濃い茶（#2B1B12）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout" style="margin-top:20px;">
+      <h3>実装メモ</h3>
+      <ul>
+        <li>選択した色は1つのCSS変数（<code>--accent</code>）に反映し、ボタン・タブ・枠など全箇所が連動する。</li>
+        <li>ヒノキいろは明るい色（白文字だとコントラスト比が約1.8:1）なので、色ごとに文字色を切り替えて可読性を保つ。</li>
+        <li>データモデルへの反映：<code>sento.theme_color</code>（<code>beni</code>／<code>fuji</code>／<code>hinoki</code> の3値、既定は <code>beni</code>）。管理画面の「基本情報」または専用の「デザイン」タブから選択する想定。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">イベント機能設計</div>
+    <h2>登録 → カレンダー → 詳細。銭湯の詳細ページの中で見せる</h2>
+    <p class="lead">銭湯のイベント（柚子湯・ロウリュ・サウナ講座など）はSNSに散らばりがち。オーナーが管理画面で1回登録すると、その銭湯の詳細ページ（公開ページ）のカレンダーに出る。検索サイト全体の横断カレンダーは設けず、イベントを見たい人は、銭湯の詳細ページから見る。</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>場所</th><th>表示</th><th>できること</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">オーナー管理画面</td><td>イベント一覧＋登録フォーム</td><td>タイトル・開催日・終了日（2日以上続く場合のみ）・開始/終了時刻・カテゴリ・料金・予約要否・詳細を入力して登録。中止・削除も可。保存と同時に公開。</td></tr>
+          <tr><td class="strong">各銭湯の公開ページ</td><td>月間カレンダー＋詳細パネル</td><td>時刻・タイトル入りのバーで表示（PC版は横幅いっぱい）。複数日イベントは日をまたぐ1本のバー。バーのホバーで詳細ポップアップ、クリックで詳細パネル。月の切り替え、今月のイベント一覧から選択も可。モバイル版はホバーがないためタップで下の詳細カードに表示し、バーの文字は小さく2行まで折り返す。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="font-size:16px;margin:32px 0 12px;">カテゴリ</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>カテゴリ</th><th>値</th><th>例</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">サウナ</td><td class="mono">sauna</td><td>ロウリュ特別デー／アウフグース体験会／ととのい朝活</td></tr>
+          <tr><td class="strong">季節湯</td><td class="mono">season</td><td>冬至の柚子湯／菖蒲湯／紅葉の薬湯</td></tr>
+          <tr><td class="strong">体験・講座</td><td class="mono">workshop</td><td>初心者向けサウナ講座／タイル絵ワークショップ</td></tr>
+          <tr><td class="strong">特別営業・催し</td><td class="mono">special</td><td>年末年始の特別営業／銭湯マルシェ／湯上がり落語会</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout" style="margin-top:28px;">
+      <h3>運用・設計メモ</h3>
+      <ul>
+        <li><strong>利用できる店舗</strong> — 1年目は承認されたオーナー全員、2年目以降は契約中の店舗だけ。</li>
+        <li><strong>解約・未払い時（2年目以降）</strong> — 紹介文・写真・お知らせ・イベントを非公開にする（基本の掲載のみ）が、データは保持する。再契約すれば元どおり表示する。解約した場合は、次の請求日までは全機能を使える。</li>
+        <li><strong>グループ割引</strong> — 同一法人が運営する複数店舗をまとめて契約するグループ（屋号が違っても法人が同じなら可、法人が別なら対象外。運営が法人登記等で確認して紐付ける）は、店舗数に応じた割引を適用する。解約予定の店舗は、次回の請求額にも、割引の店舗数にも含めない。割引率は <code>group_discount_tiers</code> で管理し、運営管理者（admin）が運営管理画面の「グループ管理」から段階（店舗数）と率を設定・変更できる（コード変更・再デプロイ不要）。初期案は「2〜4店舗 10%OFF／5〜9店舗 15%OFF／10店舗以上 20%OFF」。変更は新しい請求から適用し、請求済みの金額は遡って変えない。</li>
+        <li><strong>即時公開</strong> — 設備・お知らせと同じく、イベントはオーナーの即時反映にする。不適切な投稿は運営が非公開化できる（運営管理画面のイベント管理）。</li>
+        <li><strong>中止の扱い</strong> — 削除せず「中止」ステータスで残し、カレンダー上でも中止と分かる表示にして来店者の混乱を防ぐ。</li>
+        <li><strong>過去イベント</strong> — 月を戻せば閲覧可能。公開ページのカレンダーは当月を初期表示にする。</li>
+        <li><strong>複数日イベント</strong> — 開始日と終了日を登録すると、カレンダー上では日をまたいだ1本のバーで表示する（週の境目では次の週の頭から続きのバーを描く）。時刻は「毎日」の開催時間として扱う。1日に表示できるバーは3本までで、超える分は「他N件」にまとめる。バーにマウスを乗せると詳細が表示される。</li>
+        <li><strong>繰り返しイベント</strong>（毎週土曜のロウリュ等）は初期版では非対応。1件ずつ登録し、需要が確認できたら繰り返しルールを追加する。</li>
+        <li><strong>SEO</strong> — イベント詳細に構造化データ（schema.org Event）を出力し、「地域名＋イベント」検索からの流入を狙う。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">競合分析</div>
+    <h2>「銭湯特化 × 事業者収益化」の掛け合わせが空いている</h2>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>サービス</th><th>強み</th><th>弱み＝自分たちの機会</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="strong">ゆる～と</td>
+            <td>個人運営で14,000施設超を網羅。自動巡回で料金・営業時間を追随。</td>
+            <td>日帰り温泉も含む地図中心のUXでp-world的な地域ドリルダウンではない。事業者向け収益化の仕組みがない。</td>
+          </tr>
+          <tr>
+            <td class="strong">各都道府県浴場組合サイト</td>
+            <td>一次情報として正確。組合の信頼性がある。</td>
+            <td>都道府県ごとにバラバラでUIが古く、横断検索ができない。</td>
+          </tr>
+          <tr>
+            <td class="strong">Googleマップ</td>
+            <td>網羅性・地図体験は最強。</td>
+            <td>銭湯特化の絞り込み（サウナ／水風呂等）が弱く、事業者向けサイト販売もできない。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">技術スタック案</div>
+    <h2>無料で始め、上限に近づいたら有料へ移る</h2>
+    <p class="lead">無料で始められ、商用でも使いやすい構成を第一候補にする。1日の上限に近づいたら有料プランへ移る前提で、最初は費用をほぼゼロに抑える。</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>検索サイト本体</h3>
+        <p>Cloudflare Workers でサーバー側描画（SSR）する。都道府県ページのSEO評価が生命線なので、各ページはHTMLとして返し、一覧の結果はキャッシュする。フレームワークは Workers で動くもの（Hono、Astro 等）から選ぶ。地図は OpenStreetMap + MapLibre GL でコストを抑える。</p>
+      </div>
+      <div class="card">
+        <h3>データベース</h3>
+        <p>初期は Cloudflare D1（SQLite）。D1 には PostGIS がないため、位置は緯度・経度（<code>lat</code>／<code>lng</code>）の2列に持ち、(lat, lng) の複合索引で「現在地の周辺」を範囲検索で絞る。型は本書では PostgreSQL 表記で、D1 では uuid・timestamptz・jsonb・配列を text、boolean を integer に置き換える。規模が大きくなったら PostgreSQL / PostGIS へ移す。</p>
+      </div>
+      <div class="card">
+        <h3>簡易HP商品</h3>
+        <p>オーナーが写真・文言を管理画面から入稿 → D1 に保存 → 公開ページを Workers がその場で描画し、保存時にキャッシュを入れ替える。静的サイトをビルドしない（Cloudflare Pages の無料枠は月500ビルドまでで、「即時反映」の更新ごとに作ると足りなくなるため）。写真は画像ストレージ（Cloudflare R2 等）に置く。</p>
+      </div>
+      <div class="card">
+        <h3>認証・決済</h3>
+        <p>ログインは電話番号＋SMS認証、決済はカード決済事業者に任せる（カード番号は自社で保持しない）。SMS送信料とカード決済手数料（約3.6%）は無料枠の対象外で、収益試算に含めている。</p>
+      </div>
+    </div>
+    <div class="datablock" style="margin-top:24px;">
+      <div class="datacat"><span class="name">無料枠の上限と、超えたときの動き</span></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>項目</th><th>無料枠（調査時点）</th><th>近づいたら</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">Workers（処理）</td><td>1日10万リクエスト、1回のCPU時間10ミリ秒まで</td><td>アクセス増で1日の上限に近づいたら有料プランへ</td></tr>
+          <tr><td class="strong">D1（データベース）</td><td>容量5GB（1DBあたり500MB）、1日の読み取り500万行・書き込み10万行まで。上限を超えたクエリは失敗する（2026年9月から）</td><td>検索の読み取りは、結果のキャッシュと索引で減らす。1DBが500MBに近づいたら都道府県ごとにDBを分けるか、有料プランへ</td></tr>
+          <tr><td class="strong">Pages（静的ファイル）</td><td>転送量は無制限。ビルドは月500回、1サイト2万ファイルまで</td><td>オーナーの更新ではビルドしない（公開ページはWorkersで描画）。ビルドはサイト本体の改修時だけ</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="callout" style="margin-top:24px;">
+      <h3>確認が必要な点</h3>
+      <ul>
+        <li>無料プランでの商用利用は、Netlify は公式に可と明記されている。Cloudflare はコミュニティの回答では可とされるが、契約本文は未確認（2025年9月に更新）。公開前に公式の利用規約を確認するか、問い合わせる。</li>
+        <li>無料枠の数値は変わりやすい。公開前に各社の公式ページで再確認する。</li>
+        <li>無料プランにはサポートと稼働保証（SLA）がない。簡易HPが売上になった段階で、有料プランへ移す。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">法的・関係者論点</div>
+    <h2>組合とは競合せず、送客パートナーにする</h2>
+    <div class="callout">
+      <h3>着手前に潰しておくべき論点</h3>
+      <ul>
+        <li>都道府県オープンデータのライセンス（CC BY等）に沿ったクレジット表記の徹底</li>
+        <li>組合サイトの情報転載可否は個別に確認・許諾を取る（無断スクレイピング前提にしない）</li>
+        <li>各都道府県浴場組合には「無料掲載＋送客」を提示し、敵対せず協力関係を作る　— データの正確性・信頼性に直結する</li>
+        <li>口コミ機能（将来機能・初期版では作らない）を作る場合は、投稿者の個人情報保護方針を先に整備する</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">ロードマップ</div>
+    <h2>フェーズ分け</h2>
+    <div class="phase-list">
+      <div class="phase">
+        <div class="num">Phase 1<small>企画・検証</small></div>
+        <div>
+          <h3>データソースの確定と仮説検証</h3>
+          <p>最初の都道府県は神奈川県に決定。続く2〜4都道府県を選定し、実データでプロトタイプを作成。銭湯オーナーへのヒアリングで簡易HP商品のニーズを検証する。</p>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="num">Phase 2<small>MVP</small></div>
+        <div>
+          <h3>検索サイト本体を数県でローンチ</h3>
+          <p>公開（ここから1年間は無料）。検索サイト・公開ページに加え、オーナー画面（お知らせ・イベント・写真）と運営画面も用意する。SEO流入とユーザー行動を計測し、データ運用フローを固める。</p>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="num">Phase 3<small>有料化・2年目</small></div>
+        <div>
+          <h3>月額の契約を開始</h3>
+          <p>公開の1年後から。1か月以上前に料金を知らせ、申し込みと決済の画面を用意する。未契約の店舗は基本の掲載だけになる。チェーン店向けにグループ割引を用意する。並行して全国データを拡充する。</p>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="num">Phase 4<small>拡大</small></div>
+        <div>
+          <h3>全都道府県対応・広告枠導入</h3>
+          <p>PR枠を導入し、組合との提携を拡大してデータ精度と掲載網羅性を高める。（イベントは各銭湯の詳細ページ内で見せる方針のため、検索サイト全体の横断カレンダーは作らない）</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="margin-bottom:0;">
+    <div class="eyebrow">次に決めること</div>
+    <h2>着手前に答えを出したい2つの問い</h2>
+    <ul class="plain">
+      <li>2段階プランをいつ・どの機能で導入するか（独自ドメイン接続／予約導線など。まずは月額500円の1プランで開始）</li>
+      <li>データ収集は自分で行うか、業務委託・クラウドソーシングを使うか</li>
+    </ul>
+  </section>
+
+  <footer>
+    銭湯ナビ 事業企画メモ ／ 作成 2026-08-25 ／ 次のステップの相談はいつでもどうぞ。
+  </footer>
+
+</div>

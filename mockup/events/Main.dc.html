@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>オーナー管理画面 イベント・請求</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+input,textarea{font-family:inherit}
+a{color:#1D6660}a:hover{color:#13504A}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;display:flex;background:#F7F1E6;color:#221F1A;font-family:'Zen Kaku Gothic New',sans-serif;font-size:14px;position:relative;overflow:hidden">
+
+<!-- sidebar -->
+<div style="width:256px;flex:none;background:#FFFFFF;border-right:1px solid #E1D5B8;display:flex;flex-direction:column;padding:24px 16px;box-sizing:border-box;gap:20px;position:relative">
+  <div style="display:flex;flex-direction:column;gap:2px;padding:0 8px">
+    <div style="font-family:'Shippori Mincho',serif;font-weight:700;font-size:24px">銭湯ナビ</div>
+    <div style="font-size:12px;color:#5B5648">オーナー管理画面</div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <div style="font-size:12px;color:#5B5648;padding:0 8px">管理する銭湯</div>
+    <button onClick="{{toggleMenu}}" aria-haspopup="listbox" aria-expanded="{{menuOpen}}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:10px 12px;border:1px solid #CBB98F;border-radius:10px;background:#F7F1E6;color:#221F1A;text-align:left;min-height:44px">
+      <span style="display:flex;flex-direction:column;gap:1px">
+        <span style="font-weight:700;font-size:15px">{{storeName}}</span>
+        <span style="font-size:11px;color:#5B5648">梅の湯興産グループ・全3店舗</span>
+      </span>
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#221F1A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+    </button>
+    <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;left:16px;right:16px;top:150px;z-index:5;background:#FFFFFF;border:1px solid #CBB98F;border-radius:10px;box-shadow:0 8px 24px rgba(34,31,26,.16);padding:6px;display:flex;flex-direction:column;gap:2px">
+        <sc-for list="{{storeOptions}}" as="s" hint-placeholder-count="3">
+          <button onClick="{{s.pick}}" style="{{s.style}}">
+            <span style="font-weight:700">{{s.name}}</span>
+            <span style="font-size:12px;color:#5B5648">{{s.area}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:2px">
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+      <button onClick="{{n.pick}}" style="{{n.style}}">
+        <span style="display:flex;align-items:center;gap:10px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="{{n.icon}}"/></svg>{{n.label}}</span>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="margin-top:auto;border:1px solid #E1D5B8;background:#F7F1E6;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px">
+    <div style="font-size:12px;color:#5B5648">ご契約プラン</div>
+    <div style="font-weight:700">{{planName}}</div>
+    <div style="font-size:12px;color:#5B5648;line-height:1.6">{{planNote}}</div>
+  </div>
+</div>
+
+<!-- main -->
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 32px;border-bottom:1px solid #E1D5B8;background:#F7F1E6">
+    <div style="display:flex;align-items:baseline;gap:12px">
+      <h1 style="margin:0;font-family:'Shippori Mincho',serif;font-size:26px">{{pageTitle}}</h1>
+      <span style="font-size:13px;color:#5B5648">{{storeName}}</span>
+    </div>
+    <a href="PublicPC.dc.html" onClick="{{openPublic}}" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;text-decoration:none;font-weight:500;color:#221F1A">公開ページを見る</a>
+  </div>
+
+  <!-- events view -->
+  <sc-if value="{{isEvents}}" hint-placeholder-val="{{ true }}">
+  <div style="flex:1;min-height:0;display:flex;gap:24px;padding:24px 32px;box-sizing:border-box">
+    <div style="flex:1;min-width:0;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;display:flex;flex-direction:column;overflow:hidden">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #E1D5B8">
+        <div style="display:flex;align-items:baseline;gap:10px"><h2 style="margin:0;font-size:17px">登録済みのイベント</h2><span style="font-size:13px;color:#5B5648">{{count}}件</span></div>
+        <button onClick="{{newEvent}}" style="min-height:44px;padding:0 18px;border:0;border-radius:999px;background:#C1442C;color:#FFF7EF;font-weight:700;font-size:14px">＋ 新しいイベント</button>
+      </div>
+      <div style="flex:1;overflow:auto;display:flex;flex-direction:column">
+        <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+          <div style="padding:48px 24px;text-align:center;color:#5B5648;line-height:1.8">この銭湯のイベントはまだありません。<br>右のフォームから登録すると、公開ページのカレンダーに表示されます。</div>
+        </sc-if>
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+          <div style="{{r.rowStyle}}">
+            <div style="width:52px;flex:none;text-align:center;display:flex;flex-direction:column;line-height:1.2">
+              <span style="font-size:12px;color:#5B5648">{{r.month}}月</span>
+              <span style="font-family:'Shippori Mincho',serif;font-size:26px;font-weight:700">{{r.day}}</span>
+              <span style="font-size:12px;color:#5B5648">{{r.dow}}曜</span>
+            </div>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+              <div style="font-weight:700;font-size:15px">{{r.title}}</div>
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;color:#5B5648">
+                <span style="{{r.catStyle}}">{{r.catLabel}}</span>
+                <span>{{r.time}}</span>
+                <span style="font-weight:700;color:#221F1A">{{r.range}}</span>
+                <span style="{{r.statusStyle}}">{{r.statusLabel}}</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex:none">
+              <button onClick="{{r.edit}}" style="min-height:44px;padding:0 14px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px">編集</button>
+              <button onClick="{{r.toggleCancel}}" style="min-height:44px;padding:0 14px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px">{{r.cancelLabel}}</button>
+              <button onClick="{{r.remove}}" aria-label="{{r.removeLabel}}" style="min-height:44px;padding:0 14px;border:1px solid #E3B5A9;border-radius:8px;background:#FFFFFF;color:#8E2F1C;font-size:13px">削除</button>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="width:440px;flex:none;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;display:flex;flex-direction:column;overflow:hidden">
+      <div style="padding:16px 20px;border-bottom:1px solid #E1D5B8"><h2 style="margin:0;font-size:17px">{{formTitle}}</h2></div>
+      <div style="flex:1;overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label for="ev-title" style="font-weight:700;font-size:13px">タイトル <span style="color:#8E2F1C">必須</span></label>
+          <input id="ev-title" type="text" value="{{form.title}}" onChange="{{onTitle}}" placeholder="例：冬至の柚子湯" style="min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:15px;background:#FFFFFF;color:#221F1A">
+          <sc-if value="{{errTitle}}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:#8E2F1C">タイトルを入力してください</div></sc-if>
+        </div>
+        <div style="display:flex;gap:12px">
+          <div style="flex:1.3;display:flex;flex-direction:column;gap:6px">
+            <label for="ev-date" style="font-weight:700;font-size:13px">開催日 <span style="color:#8E2F1C">必須</span></label>
+            <input id="ev-date" type="date" value="{{form.date}}" onChange="{{onDate}}" style="min-height:44px;box-sizing:border-box;padding:0 10px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;background:#FFFFFF;color:#221F1A">
+            <sc-if value="{{errDate}}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:#8E2F1C">開催日を選んでください</div></sc-if>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+            <label for="ev-start" style="font-weight:700;font-size:13px">開始</label>
+            <input id="ev-start" type="time" value="{{form.start}}" onChange="{{onStart}}" style="min-height:44px;box-sizing:border-box;padding:0 10px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;background:#FFFFFF;color:#221F1A">
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+            <label for="ev-end" style="font-weight:700;font-size:13px">終了</label>
+            <input id="ev-end" type="time" value="{{form.end}}" onChange="{{onEnd}}" style="min-height:44px;box-sizing:border-box;padding:0 10px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;background:#FFFFFF;color:#221F1A">
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label for="ev-endd" style="font-weight:700;font-size:13px">終了日 <span style="font-weight:400;color:#5B5648">（2日以上続く場合のみ。日をまたいだバーで表示されます）</span></label>
+          <input id="ev-endd" type="date" value="{{form.endDate}}" onChange="{{onEndDate}}" style="min-height:44px;box-sizing:border-box;padding:0 10px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;background:#FFFFFF;color:#221F1A;width:200px">
+          <sc-if value="{{errEnd}}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:#8E2F1C">終了日は開催日と同じか、それ以降にしてください</div></sc-if>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="font-weight:700;font-size:13px">カテゴリ</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <sc-for list="{{catChips}}" as="c" hint-placeholder-count="4">
+              <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label for="ev-fee" style="font-weight:700;font-size:13px">料金</label>
+          <input id="ev-fee" type="text" value="{{form.fee}}" onChange="{{onFee}}" placeholder="例：入浴料のみ ／ 500円（入浴料別）" style="min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;background:#FFFFFF;color:#221F1A">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span id="resv-label" style="font-weight:700;font-size:13px">予約が必要</span>
+            <button role="switch" aria-checked="{{form.resv}}" aria-labelledby="resv-label" onClick="{{toggleResv}}" style="{{switchStyle}}"><span style="{{knobStyle}}"></span></button>
+          </div>
+          <sc-if value="{{form.resv}}" hint-placeholder-val="{{ false }}">
+            <input type="text" aria-label="予約方法・定員" value="{{form.note}}" onChange="{{onNote}}" placeholder="予約方法・定員（例：番台で受付／定員10名）" style="min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;background:#FFFFFF;color:#221F1A">
+          </sc-if>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label for="ev-detail" style="font-weight:700;font-size:13px">詳細説明</label>
+          <textarea id="ev-detail" rows="3" onChange="{{onDetail}}" placeholder="持ち物・注意事項など" style="box-sizing:border-box;padding:10px 12px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;line-height:1.6;resize:none;background:#FFFFFF;color:#221F1A">{{form.detail}}</textarea>
+        </div>
+      </div>
+      <div style="padding:14px 20px;border-top:1px solid #E1D5B8;background:#F7F1E6;display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <span style="font-size:12px;color:#5B5648;line-height:1.5">保存すると公開ページのカレンダーに<br>すぐ反映されます</span>
+        <button onClick="{{save}}" style="min-height:48px;padding:0 24px;border:0;border-radius:999px;background:#C1442C;color:#FFF7EF;font-weight:700;font-size:15px">{{saveLabel}}</button>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- billing view -->
+  <sc-if value="{{isLocked}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;min-height:0;overflow:auto;padding:24px 32px;box-sizing:border-box"><div style="max-width:720px;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px"><h2 style="margin:0;font-size:17px">この店舗は未契約です</h2><div style="line-height:1.8">公開ページは基本の掲載（店名・住所・電話・営業時間・臨時休業日・料金・設備・地図）だけです。お知らせ・イベント・写真・紹介文は、契約すると公開されます。これまで登録した内容は残っています。</div><div><button onClick="{{goBilling}}" style="min-height:44px;padding:0 22px;border:0;border-radius:999px;background:#C1442C;color:#FFF7EF;font-weight:700">契約・請求を開く</button></div></div></div>
+  </sc-if>
+
+  <sc-if value="{{isBilling}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;min-height:0;overflow:auto;padding:24px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+    <sc-if value="{{isFree}}" hint-placeholder-val="{{ true }}"><div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px;max-width:720px"><h2 style="margin:0;font-size:17px">現在は無料期間です</h2><div style="line-height:1.8">{{freeUntil}}まで、すべての機能を無料で使えます。契約もお支払い方法の登録も不要です。<br>2年目からは、1店舗あたり月額{{price}}円（税込）が基本の料金です。開始の1か月以上前にお知らせします。</div><div style="padding:12px 14px;border-radius:10px;background:#F6E9D3;line-height:1.8;font-weight:700">2年目以降、契約しない店舗は、紹介文・写真・お知らせ・イベントが非表示になります（登録した内容は残ります）。</div></div></sc-if>
+    <sc-if value="{{isPaid}}" hint-placeholder-val="{{ false }}">
+    <sc-if value="{{hasUnpaid}}" hint-placeholder-val="{{ false }}"><div style="flex:none;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:16px 22px;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0;font-size:17px">未契約の店舗（基本の掲載のみ）</h2><sc-for list="{{unpaidRows}}" as="u" hint-placeholder-count="1"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><span style="font-weight:700">{{u.name}}</span><button onClick="{{u.apply}}" aria-label="{{u.aria}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">{{u.label}}</button></div></sc-for></div></sc-if>
+    <sc-if value="{{hasContract}}" hint-placeholder-val="{{ true }}">
+    <div style="flex:none;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:16px 22px;display:flex;flex-direction:column;gap:12px"><h2 style="margin:0;font-size:17px">契約中の店舗と解約</h2>
+      <sc-for list="{{contractRows}}" as="c" hint-placeholder-count="2"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div style="flex:1 1 280px;line-height:1.7"><strong>{{c.name}}</strong><div style="font-size:13px;color:#5B5648">{{c.note}}</div></div><div style="display:flex;gap:8px"><sc-if value="{{c.normal}}" hint-placeholder-val="{{ true }}"><button onClick="{{c.ask}}" aria-label="{{c.aria}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">解約</button></sc-if><sc-if value="{{c.asking}}" hint-placeholder-val="{{ false }}"><button onClick="{{c.cancel}}" style="min-height:44px;padding:0 16px;border:0;border-radius:8px;background:#8E2F1C;color:#FFF7EF;font-size:13px;font-weight:700">解約する</button><button onClick="{{c.keep}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">やめる</button></sc-if><sc-if value="{{c.ending}}" hint-placeholder-val="{{ false }}"><button onClick="{{c.undo}}" aria-label="{{c.undoAria}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">解約を取り消す</button></sc-if></div></div></sc-for>
+    </div>
+    </sc-if>
+    <sc-if value="{{noPaying}}" hint-placeholder-val="{{ false }}"><div style="flex:none;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:16px 22px;line-height:1.8">{{noBillText}}</div></sc-if>
+    <sc-if value="{{hasPaying}}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;gap:20px;flex-wrap:wrap">
+      <div style="flex:1 1 380px;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;align-items:center;justify-content:space-between"><h2 style="margin:0;font-size:17px">梅の湯興産グループ</h2><span style="padding:4px 12px;border-radius:999px;background:#D5EBE7;color:#13504A;font-weight:700;font-size:12px">{{discountLabel}}</span></div>
+        <div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:'Shippori Mincho',serif;font-size:40px;font-weight:700">{{total}}</span><span style="color:#5B5648">円 / 月（税込）</span></div>
+        <div style="color:#5B5648;line-height:1.7;font-size:13px">{{storeCount}}店舗ぶんをまとめて1通で請求します。割引前 {{subtotal}}円 から {{discountAmt}}円 引き。<br>次回請求日：{{nextBillJ}}　／　お支払い：クレジットカード（末尾 4242）</div>
+        <div style="display:flex;gap:10px"><button style="min-height:44px;padding:0 18px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-weight:500">請求書をダウンロード</button><button style="min-height:44px;padding:0 18px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-weight:500">支払い方法を変更</button></div>
+      </div>
+      <div style="flex:1 1 380px;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px">
+        <h2 style="margin:0;font-size:17px">割引の段階</h2>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <sc-for list="{{tiers}}" as="t" hint-placeholder-count="3">
+            <div style="{{t.style}}"><span style="font-weight:700">{{t.range}}</span><span style="display:flex;align-items:center;gap:10px"><span>{{t.pct}}%OFF</span><span style="font-size:12px;font-weight:700">{{t.badge}}</span></span></div>
+          </sc-for>
+        </div>
+        <div style="font-size:13px;color:#5B5648;line-height:1.7">{{tierHint}}</div>
+      </div>
+    </div>
+    <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;overflow:hidden">
+      <div style="padding:16px 22px;border-bottom:1px solid #E1D5B8"><h2 style="margin:0;font-size:17px">店舗ごとの内訳</h2></div>
+      <div style="display:flex;padding:10px 22px;background:#EFE5D2;font-size:12px;font-weight:700;color:#5B5648"><span style="flex:2">店舗</span><span style="flex:1;text-align:right">通常月額</span><span style="flex:1;text-align:right">割引</span><span style="flex:1;text-align:right">請求額</span></div>
+      <sc-for list="{{billRows}}" as="b" hint-placeholder-count="3">
+        <div style="display:flex;align-items:center;padding:14px 22px;border-top:1px solid #E1D5B8"><span style="flex:2;font-weight:700">{{b.name}}</span><span style="flex:1;text-align:right">{{b.base}}円</span><span style="flex:1;text-align:right;color:#13504A">−{{b.off}}円</span><span style="flex:1;text-align:right;font-weight:700">{{b.pay}}円</span></div>
+      </sc-for>
+    </div>
+    </sc-if>
+    </sc-if>
+  </div>
+  </sc-if>
+
+
+  <!-- dashboard -->
+  <sc-if value="{{isDash}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;min-height:0;overflow:auto;padding:24px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+    <div style="display:flex;flex-direction:column;gap:4px"><div style="font-family:'Shippori Mincho',serif;font-size:22px;font-weight:700">こんにちは、{{storeName}}さん</div><div style="color:#5B5648;font-size:13px">公開ページの様子をチェックしましょう。</div></div>
+    <div style="flex:none;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0;font-size:15px">今日の公開ページの表示</h2>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span style="{{dash.labelStyle}}">{{dash.label}}</span><span style="font-size:13px;color:#5B5648">本日の営業時間</span><strong>{{dash.hours}}</strong></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid #EFE5D2;padding-top:10px"><label for="temp-date" style="font-size:13px;font-weight:700">臨時休業日</label><input id="temp-date" type="date" min="2026-12-18" value="{{dash.tempDate}}" onChange="{{dash.onTempDate}}" style="min-height:44px;padding:0 10px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;background:#FFFFFF;color:#221F1A"><button onClick="{{dash.addTemp}}" style="min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#C1442C;color:#FFF7EF;font-weight:700;font-size:13px">臨時休業にする</button><sc-if value="{{dash.canNotice}}" hint-placeholder-val="{{ true }}"><button onClick="{{dash.notice}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700;margin-left:auto">お知らせも書く</button></sc-if></div>
+      <sc-if value="{{dash.hasTemps}}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span style="font-size:12px;color:#5B5648">登録済み</span><sc-for list="{{dash.temps}}" as="d" hint-placeholder-count="1"><span style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700">{{d.label}}<button onClick="{{d.del}}" aria-label="{{d.aria}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">取り消す</button></span></sc-for></div></sc-if>
+      <sc-for list="{{dash.clashes}}" as="c" hint-placeholder-count="1"><div role="alert" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#F6E9D3;border-radius:10px;padding:10px 14px"><span style="flex:1 1 280px;font-size:13px;line-height:1.7;font-weight:700">{{c.text}}</span><button onClick="{{dash.goEventsView}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">イベントを開く</button></div></sc-for>
+      <div style="font-size:12px;color:#5B5648">登録するとすぐに公開ページと検索の「今営業中」に反映されます。</div>
+    </div>
+    <div style="flex:none;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0;font-size:15px">対応が必要なこと</h2><sc-if value="{{dash.noTodo}}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:#5B5648">ありません。</div></sc-if><sc-for list="{{dash.todos}}" as="t" hint-placeholder-count="2"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #EFE5D2;padding-top:8px"><span style="flex:1 1 280px;font-size:13.5px;line-height:1.7">{{t.text}}</span><button onClick="{{t.go}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">{{t.btn}}</button></div></sc-for></div>
+    <div style="flex:none;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0;font-size:15px">情報の不足や古さ</h2><sc-if value="{{dash.noLack}}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:#5B5648">不足はありません。</div></sc-if><sc-for list="{{dash.lacks}}" as="t" hint-placeholder-count="2"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #EFE5D2;padding-top:8px"><span style="flex:1 1 280px;font-size:13.5px;line-height:1.7">{{t.text}}</span><button onClick="{{t.go}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">{{t.btn}}</button></div></sc-for>
+      <sc-if value="{{dash.hasOthers}}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #EFE5D2;padding-top:10px"><span style="font-size:12px;color:#5B5648">他の店舗の対応・不足</span><sc-for list="{{dash.others}}" as="o" hint-placeholder-count="2"><button onClick="{{o.go}}" aria-label="{{o.aria}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">{{o.label}}</button></sc-for></div></sc-if>
+    </div>
+    <div style="flex:none;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0;font-size:15px">利用者の反応（今月）</h2><div style="display:flex;gap:12px;flex-wrap:wrap"><sc-for list="{{dash.stats}}" as="k" hint-placeholder-count="3"><div style="flex:1 1 160px;background:#F7F1E6;border-radius:10px;padding:12px 16px"><div style="font-size:12px;color:#5B5648">{{k.name}}</div><div style="font-family:'Shippori Mincho',serif;font-size:24px;font-weight:700">{{k.value}}</div><div style="font-size:12px;color:#5B5648">{{k.diff}}</div></div></sc-for></div><div style="font-size:12px;color:#5B5648">数値はサンプルです。</div></div>
+    <div style="flex:none;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0;font-size:15px">これからの予定</h2>
+      <sc-if value="{{dash.showPlans}}" hint-placeholder-val="{{ true }}"><sc-for list="{{dash.evs}}" as="e" hint-placeholder-count="3"><div style="display:flex;gap:14px;font-size:13.5px"><strong style="width:52px">{{e.date}}</strong><span>{{e.title}}</span></div></sc-for><sc-if value="{{dash.noEv}}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:#5B5648">予定のイベントはありません。</div></sc-if><div style="border-top:1px solid #EFE5D2;padding-top:8px;font-size:12px;color:#5B5648">公開中のお知らせ</div><sc-for list="{{dash.news}}" as="n" hint-placeholder-count="2"><div style="font-size:13.5px;line-height:1.6">{{n.text}}</div></sc-for><sc-if value="{{dash.noNews}}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:#5B5648">ありません。</div></sc-if></sc-if>
+      <sc-if value="{{dash.limited}}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:#5B5648">お知らせとイベントは、契約すると公開されます。</div></sc-if>
+    </div>
+    <div style="flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#EFE5D2;border-radius:14px;padding:10px 20px"><span style="font-size:13px"><b>契約の状況</b>　{{dash.contract}}</span><button onClick="{{goBilling}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">契約・請求を開く</button></div>
+    <div style="flex:none;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div style="font-weight:700;font-size:15px">公開ページのプレビュー</div><a href="PublicPC.dc.html" onClick="{{openPublic}}" style="display:inline-flex;align-items:center;min-height:44px;color:#221F1A;font-weight:700;font-size:13px">公開ページを開く ›</a></div>
+      <sc-if value="{{pv.shut}}" hint-placeholder-val="{{ false }}"><div style="padding:10px 14px;border-radius:8px;background:#F7DDD6;color:#8E2F1C;font-weight:700;font-size:13px">運営により「閉店」に設定されています。検索サイトには表示されません。</div></sc-if>
+      <div style="border:1px solid #E1D5B8;border-radius:12px;overflow:hidden">
+        <div style="background:#EFE5D2;padding:14px 18px;display:flex;flex-direction:column;gap:4px"><div style="font-family:'Shippori Mincho',serif;font-size:24px;font-weight:700">{{pv.name}}</div><div style="font-size:13px;color:#5B5648">{{pv.addr}}</div><div style="font-size:13px;line-height:1.7">{{pv.intro}}</div></div>
+        <div style="padding:12px 18px;display:flex;flex-wrap:wrap;gap:8px 28px;font-size:13px"><span>区分：<b>{{pv.category}}</b></span><span>平日：<b>{{pv.hours}}</b></span><span>定休日：<b>{{pv.closed}}</b></span><span>大人（平日）：<b>{{pv.price}}円</b></span></div>
+        <div style="padding:10px 18px;border-top:1px solid #E1D5B8;font-size:13px">お知らせ：{{pv.news}}</div>
+      </div>
+    </div>
+    <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="font-weight:700;font-size:15px">クイック操作</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <button onClick="{{goFacility}}" style="min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#C1442C;color:#FFF7EF;font-weight:700;font-size:14px">設備情報を編集</button>
+        <button onClick="{{goNews}}" style="min-height:44px;padding:0 20px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-weight:500;font-size:14px">お知らせを投稿</button>
+        <button onClick="{{goEvents}}" style="min-height:44px;padding:0 20px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-weight:500;font-size:14px">イベントを登録</button>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- basic / facility (shared form) -->
+  <sc-if value="{{isForm}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;min-height:0;display:flex;gap:24px;padding:24px 32px;box-sizing:border-box">
+    <div style="flex:1;min-width:0;overflow:auto;display:flex;flex-direction:column;gap:16px">
+      <sc-if value="{{isBasic}}" hint-placeholder-val="{{ false }}"><div style="background:#EFE5D2;border-left:3px solid #C1442C;border-radius:0 10px 10px 0;padding:14px 18px;font-size:13px;color:#5B5648;line-height:1.7">変更した内容は、すぐ公開ページへ反映されます。料金や住所は利用者が来店の判断に使う情報です。正しいかご確認ください。</div></sc-if>
+      <sc-if value="{{isFacility}}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:6px;flex-wrap:wrap">
+        <sc-for list="{{facTabs}}" as="ft" hint-placeholder-count="8"><button onClick="{{ft.pick}}" aria-pressed="{{ft.on}}" style="{{ft.style}}">{{ft.label}}</button></sc-for>
+      </div></sc-if>
+      <sc-for list="{{secs}}" as="sec" hint-placeholder-count="2">
+        <div style="flex:none;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;overflow:hidden">
+          <div style="display:grid;grid-template-columns:{{sec.gc}};gap:12px;align-items:center;padding:12px 20px;background:#EFE5D2">
+            <span style="font-weight:700;font-size:14px">{{sec.title}}</span>
+            <sc-for list="{{sec.heads}}" as="hd" hint-placeholder-count="2"><span style="font-weight:700;font-size:13px;color:#5B5648;{{hd.style}}">{{hd.t}}</span></sc-for>
+          </div>
+          <div style="{{sec.noteStyle}}">{{sec.note}}</div>
+          <sc-for list="{{sec.rows}}" as="r" hint-placeholder-count="4">
+            <div style="display:grid;grid-template-columns:{{sec.gc}};gap:12px;align-items:center;padding:10px 20px;border-top:1px solid #E1D5B8;min-height:60px">
+              <span style="font-size:14px;color:#5B5648">{{r.label}}</span>
+              <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="2">
+                <div style="{{c.wrap}}">
+                  <button role="switch" aria-checked="{{c.on}}" aria-label="{{c.aria}}" onClick="{{c.toggle}}" style="{{c.swStyle}}"><span style="{{c.knobStyle}}"></span></button>
+                  <span style="{{c.swTextStyle}}">{{c.swText}}</span>
+                  <input type="text" aria-label="{{c.aria}}" value="{{c.val}}" placeholder="{{c.ph}}" onChange="{{c.onIn}}" style="{{c.textStyle}}">
+                  <input type="number" aria-label="{{c.aria}}" value="{{c.val}}" onChange="{{c.onIn}}" style="{{c.numStyle}}">
+                  <span style="{{c.unitStyle}}">{{c.unit}}</span>
+                  <sc-for list="{{c.chips}}" as="h" hint-placeholder-count="3"><button onClick="{{h.pick}}" aria-pressed="{{h.on}}" style="{{h.style}}">{{h.label}}</button></sc-for>
+                </div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+      <sc-if value="{{askConflict}}" hint-placeholder-val="{{ false }}"><div role="alert" style="flex:none;background:#F6E9D3;border:1px solid #CBB98F;border-radius:14px;padding:16px 20px;display:flex;flex-direction:column;gap:10px"><div style="font-weight:700">入力中に、運営が次の項目を変更しました</div><sc-for list="{{conflictRows}}" as="c" hint-placeholder-count="1"><div style="font-size:13px;line-height:1.7"><strong>{{c.label}}</strong>　運営：{{c.ops}}　／　入力中：{{c.mine}}</div></sc-for><div style="display:flex;gap:10px;flex-wrap:wrap"><button onClick="{{keepMine}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">自分の入力で保存</button><button onClick="{{keepOps}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">運営の内容を残して保存</button></div></div></sc-if>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <sc-if value="{{isFacility}}" hint-placeholder-val="{{ false }}"><button onClick="{{saveFac}}" style="min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#C1442C;color:#FFF7EF;font-weight:700;font-size:14px">保存する</button></sc-if>
+        <sc-if value="{{dirty}}" hint-placeholder-val="{{ false }}"><button onClick="{{discard}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">変更を取り消す</button><span role="status" style="font-size:13px;font-weight:700;color:#8E2F1C">未保存の変更があります</span></sc-if>
+        <sc-if value="{{hasNoName}}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size:13px;font-weight:700;color:#8E2F1C">{{noNameText}}</span></sc-if>
+        <sc-if value="{{isBasic}}" hint-placeholder-val="{{ false }}"><button onClick="{{saveFac}}" style="min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#C1442C;color:#FFF7EF;font-weight:700;font-size:14px">保存</button></sc-if>
+      </div>
+    </div>
+    <sc-if value="{{isFacility}}" hint-placeholder-val="{{ false }}">
+    <div style="width:260px;flex:none;display:flex;flex-direction:column;gap:12px">
+      <div style="font-size:12px;font-weight:700;color:#5B5648">公開ページ プレビュー</div>
+      <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-family:'Shippori Mincho',serif;font-size:17px;font-weight:700">{{storeName}}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;min-height:26px"><sc-for list="{{previewTags}}" as="p" hint-placeholder-count="2"><span style="padding:3px 12px;border-radius:999px;border:1px solid #1D6660;color:#1D6660;font-size:12px;font-weight:700">{{p.label}}</span></sc-for></div>
+        <div style="font-size:13px;color:#5B5648">定休日：{{closedDays}}</div>
+        <div style="font-size:13px;color:#5B5648">大人料金：{{adultPrice}}</div>
+      </div>
+      <div style="font-size:12px;color:#5B5648;line-height:1.7">「保存する」を押すと、この内容が公開ページへ反映されます。</div>
+    </div>
+    </sc-if>
+  </div>
+  </sc-if>
+
+  <!-- news -->
+  <sc-if value="{{isNews}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;min-height:0;overflow:auto;padding:24px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px;max-width:900px">
+    <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px">
+      <div style="font-size:13px;color:#5B5648">臨時休業などの告知を投稿すると、公開ページにすぐ反映されます。</div>
+      <label for="news-title" style="font-size:13px;font-weight:700">見出し（必須）</label><input id="news-title" type="text" value="{{newsText}}" onChange="{{onNews}}" placeholder="例）12/30は15時開店になります" style="min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;background:#FFFFFF;color:#221F1A">
+      <label for="news-body" style="font-size:13px;font-weight:700">本文（任意）</label><textarea id="news-body" rows="3" onChange="{{onNewsBody}}" style="box-sizing:border-box;padding:10px 12px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;line-height:1.6;resize:none;background:#FFFFFF;color:#221F1A">{{newsBody}}</textarea>
+      <div><button onClick="{{toggleNewsPin}}" style="{{newsPinStyle}}">{{newsPinLabel}}</button></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px"><sc-if value="{{newsEditing}}" hint-placeholder-val="{{ false }}"><button onClick="{{cancelNewsEdit}}" style="min-height:44px;padding:0 20px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-size:14px">編集をやめる</button></sc-if><button onClick="{{postNews}}" style="min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#C1442C;color:#FFF7EF;font-weight:700;font-size:14px">{{newsSaveLabel}}</button></div>
+    </div>
+    <div style="font-size:13px;font-weight:700;color:#5B5648">投稿済みのお知らせ</div>
+    <sc-if value="{{noNews}}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:#5B5648">お知らせはありません。</div></sc-if>
+    <sc-for list="{{newsList}}" as="n" hint-placeholder-count="2">
+      <div style="flex:none;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:14px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+        <div style="flex:1;min-width:240px"><div style="font-size:12px;color:#5B5648;margin-bottom:4px">{{n.date}}<sc-if value="{{n.pinned}}" hint-placeholder-val="{{ false }}"><span style="margin-left:8px;font-weight:700">先頭に固定中</span></sc-if><sc-if value="{{n.hidden}}" hint-placeholder-val="{{ false }}"><span style="margin-left:8px;font-weight:700;color:#8E2F1C">運営により非公開</span></sc-if><sc-if value="{{n.editing}}" hint-placeholder-val="{{ false }}"><span style="margin-left:8px;font-weight:700">編集中</span></sc-if></div><div style="font-size:14px;font-weight:700">{{n.text}}</div><sc-if value="{{n.body}}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;line-height:1.7;margin-top:4px">{{n.body}}</div></sc-if></div>
+        <sc-if value="{{n.notAsking}}" hint-placeholder-val="{{ true }}"><div style="display:flex;gap:6px"><button onClick="{{n.edit}}" aria-label="{{n.editAria}}" style="min-height:44px;padding:0 14px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px">編集</button><button onClick="{{n.ask}}" aria-label="{{n.delAria}}" style="min-height:44px;padding:0 14px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px">削除</button></div></sc-if>
+        <sc-if value="{{n.asking}}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:6px"><span style="font-size:13px;font-weight:700;color:#8E2F1C">削除しますか？</span><button onClick="{{n.del}}" style="min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#8E2F1C;color:#FFF7EF;font-size:13px;font-weight:700">削除する</button><button onClick="{{n.keep}}" style="min-height:44px;padding:0 14px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px">やめる</button></div></sc-if>
+      </div>
+    </sc-for>
+  </div>
+  </sc-if>
+
+  <!-- photos -->
+  <sc-if value="{{isPhoto}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;min-height:0;overflow:auto;padding:24px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+    <div style="font-size:13px;color:#5B5648;line-height:1.7">{{photoCount}}枚 / 最大8枚。先頭の写真が公開ページのメイン写真になります。変更はすぐ公開ページへ反映されます。</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:760px">
+      <sc-for list="{{photoTiles}}" as="p" hint-placeholder-count="4">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="{{p.style}}"><span style="{{p.badgeStyle}}">メイン</span>{{p.name}}</div>
+          <div style="display:flex;gap:6px">
+            <button onClick="{{p.left}}" aria-label="{{p.leftAria}}" style="{{p.leftStyle}}">◀</button>
+            <button onClick="{{p.right}}" aria-label="{{p.rightAria}}" style="{{p.rightStyle}}">▶</button>
+            <button onClick="{{p.del}}" aria-label="{{p.delAria}}" style="flex:1;min-height:40px;border:1px solid #E3B5A9;border-radius:8px;background:#FFFFFF;color:#8E2F1C;font-size:13px">削除</button>
+          </div>
+        </div>
+      </sc-for>
+      <button onClick="{{addPhoto}}" aria-label="写真を追加" style="aspect-ratio:1;border-radius:10px;border:1.5px dashed #CBB98F;background:transparent;color:#5B5648;font-size:28px;line-height:1">＋</button>
+    </div>
+  </div>
+  </sc-if>
+</div>
+
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+  <div role="status" style="position:absolute;left:50%;bottom:28px;transform:translateX(-50%);background:#221F1A;color:#FFF7EF;padding:14px 24px;border-radius:999px;font-weight:700;box-shadow:0 8px 24px rgba(34,31,26,.3)">{{toast}}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = {
+    view: 'dash', store: 'umenoyu', menuOpen: false, toast: '', errTitle: false, errDate: false, errEnd: false,
+    editingId: null, form: this.blank(), events: this.seed(),
+    facTab: 'sauna', v: this.defaults(),
+    newsText: '',
+    news: this.initNews().umenoyu,
+    vs: this.initV(), newsBy: this.initNews(), billing: { paid: false, price: 500, tiers: [10, 15, 20], until: '2027年11月30日', next: '2028年1月5日', off: ['takenoyu'], ending: [], failed: [] }
+  };
+  sortNews(list) { return list.slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)); }
+  initNews() { return { umenoyu: [{ id: 1, date: '2026-12-10', text: '12/30（水）は設備点検のため15時開店になります。' }, { id: 2, date: '2026-11-24', text: '露天風呂を改修しました。ぜひご利用ください。' }], matsunoyu: [{ id: 3, date: '2026-12-01', text: '12/24はクリスマス湯を開催します。' }], takenoyu: [] }; }
+  initV() {
+    const d = () => this.defaults();
+    return {
+      umenoyu: d(),
+      matsunoyu: { ...d(), confirmed: false, name: '松の湯', other1: '', other1_p: '', other2: '', other2_p: '', intro: '浦舟町の小さな銭湯です。熱めの湯が自慢です。', addr: '神奈川県横浜市南区浦舟町1-0-0', tel: '045-000-XXXX', hwd: '16:00〜23:00', hwe: '15:00〜23:00', closed: '水曜日', station: '阪東橋駅', walk: '7', pk_has: false, pk_n: '' },
+      takenoyu: { ...d(), confirmed: false, name: '竹の湯', other1: '', other1_p: '', other2: '', other2_p: '', intro: '藤棚商店街の近くにある銭湯です。', addr: '神奈川県横浜市西区藤棚町2-0-0', tel: '045-111-XXXX', hwd: '15:30〜22:30', hwe: '14:00〜22:30', closed: '金曜日', station: '西横浜駅', walk: '10', wd_a: '500', we_a: '530' }
+    };
+  }
+  vOf(id) { return id === this.state.store ? this.state.v : this.state.vs[id]; }
+  newsOf(id) { return id === this.state.store ? this.state.news : this.state.newsBy[id]; }
+  switchStore(id) {
+    const s = this.state;
+    if (id === s.store) { this.setState({ menuOpen: false }); return; }
+    this.setState({ store: id, v: s.vs[id], news: s.newsBy[id], vs: { ...s.vs, [s.store]: s.v }, newsBy: { ...s.newsBy, [s.store]: s.news }, newsText: '', newsBody: '', newsPin: false, newsEdit: null, newsDel: null, menuOpen: false, editingId: null, form: this.blank() });
+  }
+  blank() { return { title: '', date: '', endDate: '', start: '', end: '', cat: 'sauna', fee: '', resv: false, note: '', detail: '' }; }
+  seed() {
+    return [
+      { id: 1, store: 'umenoyu', date: '2026-11-28', endDate: '2026-11-30', start: '10:00', end: '16:00', cat: 'season', title: '紅葉の薬湯', fee: '入浴料のみ', resv: false, note: '', detail: '3日間、紅葉をイメージした薬湯をご用意します。', status: 'published' },
+      { id: 2, store: 'umenoyu', date: '2026-12-06', start: '19:00', end: '21:00', cat: 'sauna', title: '薪サウナ ロウリュ特別デー', fee: '入浴料のみ', resv: false, note: '', detail: '薪サウナで、1時間ごとにスタッフがロウリュを行います。', status: 'published' },
+      { id: 3, store: 'umenoyu', date: '2026-12-13', start: '14:00', end: '15:30', cat: 'workshop', title: '初心者向けサウナ講座', fee: '500円（入浴料別）', resv: true, note: '定員10名・番台で受付', detail: 'サウナの入り方と水風呂の作法を解説します。', status: 'published' },
+      { id: 4, store: 'umenoyu', date: '2026-12-22', start: '', end: '', cat: 'season', title: '冬至の柚子湯', fee: '入浴料のみ', resv: false, note: '', detail: '終日、柚子をたっぷり浮かべます。', status: 'published' },
+      { id: 5, store: 'umenoyu', date: '2026-12-29', endDate: '2027-01-03', start: '14:00', end: '22:00', cat: 'special', title: '年末年始特別営業', fee: '入浴料のみ', resv: false, note: '', detail: '年末年始は毎日14時から22時まで営業します。', status: 'published' },
+      { id: 6, store: 'matsunoyu', date: '2026-12-24', start: '17:00', end: '22:00', cat: 'special', title: 'クリスマス湯', fee: '入浴料のみ', resv: false, note: '', detail: '', status: 'published' },
+      { id: 8, store: 'umenoyu', date: '2027-01-01', start: '08:00', end: '20:00', cat: 'special', title: '初風呂（元日は朝8時から）', fee: '入浴料のみ', resv: false, note: '', detail: '元日は朝8時から営業します。', status: 'published' },
+      { id: 7, store: 'takenoyu', date: '2026-12-27', start: '06:30', end: '08:30', cat: 'sauna', title: 'ととのい朝活', fee: '入浴料のみ', resv: false, note: '', detail: '', status: 'published' }
+    ];
+  }
+  componentDidMount() {
+    if (this._w) return; this._w = true;
+    // 運営が編集・取り消しした値を受け取る（オーナーの変更としては数えない）
+    const apply = d => {
+      if (d.billing) { if (JSON.stringify(d.billing) !== JSON.stringify(this.state.billing)) this.setState({ billing: d.billing }); return; }
+      if (d.__ev) { if (this.state.events.some(x => x.id === d.__ev.id && !!x.opsHidden !== d.__ev.hidden)) this.setState({ events: this.state.events.map(x => x.id === d.__ev.id ? { ...x, opsHidden: d.__ev.hidden } : x) }); return; }
+      const id = d.__store || 'umenoyu', v = this.vOf(id), p = {};
+      Object.keys(d).forEach(k => { if (['__store', 'news', 'events'].indexOf(k) < 0 && JSON.stringify(d[k]) !== JSON.stringify(v[k])) p[k] = d[k]; });
+      const keys = Object.keys(p);
+      if (keys.length) {
+        const base = this.base(); this._rev = this._rev || {};
+        keys.forEach(k => { base.v[id][k] = p[k]; this._rev[id + k] = (this._rev[id + k] || 0) + 1; });
+        const nv = { ...v, ...p };
+        this.setState(id === this.state.store ? { v: nv } : { vs: { ...this.state.vs, [id]: nv } });
+        const meta = this.fieldMeta(), extra = { name: '店舗名', category: '区分', addr: '住所', tel: '電話番号', shut: '閉店の設定', photos: '写真', tempClosed: '臨時休業日' };
+        this.noteOps(id, keys.map(k => extra[k] || (meta[k] || {}).label || k));
+      }
+      if (d.news && JSON.stringify(d.news) !== JSON.stringify(this.newsOf(id))) this.setState(id === this.state.store ? { news: d.news } : { newsBy: { ...this.state.newsBy, [id]: d.news } });
+    };
+    window.addEventListener('message', e => { const d = e.data || {}; if (d.type === 'opsPatch' && d.v) apply(d.v); });
+    try { const bc = new BroadcastChannel('sento-ops'); bc.onmessage = e => { if (e.data) apply(e.data); }; } catch (x) {}
+  }
+  noteOps(id, labels) {
+    const all = this.state.opsChanged || {};
+    this.setState({ opsChanged: { ...all, [id]: [...new Set([...(all[id] || []), ...labels])] } });
+  }
+  // ダッシュボードの「情報の不足や古さ」
+  lacks(id) {
+    const s = this.state, v = this.vOf(id), b = s.billing, limited = b.paid && b.off.includes(id), out = [];
+    const add = (text, view) => out.push({ text, view });
+    if (!String(v.tel || '').trim()) add('電話番号が空欄です', 'basic');
+    if (!String(v.wd_a || '').trim() || !String(v.we_a || '').trim()) add('大人料金が空欄です', 'basic');
+    if (v.hdmode !== '曜日ごとに設定' && (!String(v.hwd || '').trim() || !String(v.hwe || '').trim())) add('営業時間が空欄です', 'basic');
+    if (limited) return out;
+    if (!String(v.intro || '').trim()) add('紹介文がありません', 'basic');
+    if (!(v.photos || []).length) add('写真がありません', 'photo');
+    const news = this.newsOf(id).filter(n => !n.hidden);
+    if (!news.length) add('公開中のお知らせがありません', 'news');
+    else if ((new Date('2026-12-18') - new Date(news.map(n => n.date).sort().pop())) / 864e5 > 60) add('お知らせが60日以上更新されていません', 'news');
+    news.forEach(n => { const m = /(\d{1,2})\/(\d{1,2})/.exec(n.text); if (!m) return; const d = (+m[1] >= 4 ? 2026 : 2027) + '-' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0'); if (d < '2026-12-18') add('日付を過ぎたお知らせがあります：「' + n.text + '」', 'news'); });
+    return out;
+  }
+  // 「対応が必要なこと」のうち、店舗ごとに数えられるもの
+  todoCount(id) {
+    const s = this.state, b = s.billing, v = this.vOf(id);
+    const drafts = Object.keys(s.drafts || {}).filter(k => k.split(':')[0] === id && Object.keys(s.drafts[k]).some(f => JSON.stringify(s.drafts[k][f]) !== JSON.stringify(v[f]))).length;
+    return drafts + ((s.opsChanged || {})[id] || []).length + (b.paid && (b.failed || []).includes(id) ? 1 : 0) + (b.paid && (b.ending || []).includes(id) ? 1 : 0) + (v.confirmed === false ? 1 : 0) + this.lacks(id).length;
+  }
+  dash(limited, stores) {
+    const s = this.state, v = s.v, b = s.billing, id = s.store;
+    const open = view => () => this.setState({ view });
+    // 今日（2026年12月18日 金曜日 18:00）
+    const hm = (v.hdmode === '曜日ごとに設定' ? v.hd4 : v.hwd) || '', cz = v.closed || '', r = /(\d{1,2}):(\d{2})\s*[〜~-]\s*(\d{1,2}):(\d{2})/.exec(hm);
+    const off = !r || (!cz.includes('なし') && cz.includes('金'));
+    let now = false; if (r) { const a = +r[1] * 60 + +r[2]; let e = +r[3] * 60 + +r[4]; if (e <= a) e += 1440; now = 1080 >= a && 1080 < e; }
+    const temps = (v.tempClosed || []).filter(d => d >= '2026-12-18').sort(), temp = temps.includes('2026-12-18');
+    const setTemps = list => { const nv = { ...this.state.v, tempClosed: list }; this.setState({ v: nv }); this.publishFac(nv); };
+    const md = d => Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10)) + '（' + '日月火水木金土'[new Date(d + 'T00:00:00Z').getUTCDay()] + '）';
+    const onDay = d => limited ? [] : s.events.filter(e => e.store === id && e.status === 'published' && !e.opsHidden && d >= e.date && d <= (e.endDate || e.date));
+    const label = v.shut ? '閉店' : temp ? '臨時休業' : off ? '本日定休日' : now ? '今営業中' : '営業時間外';
+    const todos = [];
+    Object.keys(s.drafts || {}).forEach(key => { const [sid, view] = key.split(':'); if (sid !== id || !Object.keys(s.drafts[key]).some(f => JSON.stringify(s.drafts[key][f]) !== JSON.stringify(v[f]))) return; const n = view === 'basic' ? '基本情報' : '設備情報'; todos.push({ text: n + 'に保存していない変更があります（公開ページには未反映）', btn: n + 'を開く', go: open(view) }); });
+    if (b.paid && (b.failed || []).includes(id)) todos.push({ text: 'お支払いに失敗しました。支払い方法を確認してください', btn: '契約・請求を開く', go: open('billing') });
+    if (b.paid && (b.ending || []).includes(id)) todos.push({ text: '解約予定です。' + b.next + 'で終了します', btn: '契約・請求を開く', go: open('billing') });
+    if (v.confirmed === false) todos.push({ text: '運営がAIで登録した初期情報です。内容を確認・修正してください' + (limited ? '（契約するまで、公開ページの「お店の確認前の情報です」は残ります）' : '（公開ページに「お店の確認前の情報です」と表示中）'), btn: '内容に間違いはありません', go: () => { const nv = { ...this.state.v, confirmed: true }; this.setState({ v: nv }); this.publishFac(nv); this.flash(limited ? '確認しました。契約するまで、公開ページの「確認前」の表示は残ります' : '確認しました。公開ページの「確認前」の表示が消えます'); } });
+    const ch = (s.opsChanged || {})[id] || [];
+    if (ch.length) todos.push({ text: '運営が変更しました：' + ch.join('、'), btn: '確認した', go: () => this.setState({ opsChanged: { ...this.state.opsChanged, [id]: [] } }) });
+    const goName = { basic: '基本情報を開く', news: 'お知らせを開く', photo: '写真管理を開く' };
+    const lacks = this.lacks(id).map(l => ({ text: l.text, btn: goName[l.view], go: open(l.view) }));
+    // 反応（サンプル値）：今月・前月
+    const st = { umenoyu: [1204, 1080, 38, 31, 112, 96], matsunoyu: [486, 512, 14, 17, 41, 39], takenoyu: [352, 330, 9, 8, 28, 22] }[id] || [0, 0, 0, 0, 0, 0];
+    const stats = ['ページの閲覧', '電話ボタン', '地図を開く'].map((n, i) => { const c = st[i * 2], p = st[i * 2 + 1], d = c - p; return { name: n, value: c.toLocaleString('ja-JP') + '回', diff: '前月より' + (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d).toLocaleString('ja-JP') }; });
+    const evs = s.events.filter(e => e.store === id && e.status === 'published' && !e.opsHidden && (e.endDate || e.date) >= '2026-12-18').sort((x, y) => x.date.localeCompare(y.date)).slice(0, 3).map(e => ({ date: Number(e.date.slice(5, 7)) + '/' + Number(e.date.slice(8, 10)), title: (temps.some(d => d >= e.date && d <= (e.endDate || e.date)) ? '【臨時休業あり】' : '') + e.title }));
+    const news = this.sortNews(s.news).filter(n => !n.hidden).slice(0, 2).map(n => ({ text: n.text }));
+    const u = /(\d+)年(\d+)月(\d+)日/.exec(b.until), left = u ? Math.round((Date.UTC(+u[1], u[2] - 1, +u[3]) - Date.UTC(2026, 11, 18)) / 864e5) : 0;
+    const ending = b.paid && (b.ending || []).includes(id);
+    const contract = !b.paid ? '無料期間中です。あと' + left + '日（' + b.until + 'まで）' : limited ? '未契約（基本の掲載のみ）' : ending ? '解約予定（' + b.next + 'で終了）' : '簡易HPプラン（有料）・次回請求日 ' + b.next;
+    const others = stores.filter(x => x.id !== id).map(x => { const n = this.todoCount(x.id), name = this.vOf(x.id).name; return { label: name + '：' + (n ? n + '件' : 'なし'), aria: name + 'に切り替える', go: () => this.switchStore(x.id) }; });
+    return {
+      label, labelStyle: 'padding:4px 14px;border-radius:999px;font-size:14px;font-weight:700;' + (now && !off && !temp && !v.shut ? 'background:#1D6660;color:#FFFFFF' : 'background:#CBB98F;color:#221F1A'),
+      hours: off || temp || v.shut ? '—' : hm,
+      tempDate: s.tempDate || '2026-12-18', onTempDate: e => this.setState({ tempDate: e.target.value }),
+      addTemp: () => { const d = this.state.tempDate || '2026-12-18'; if (d < '2026-12-18') { this.flash('過ぎた日は登録できません'); return; } if (temps.includes(d)) { this.flash('登録済みの日です'); return; } setTemps([...temps, d].sort()); const hit = onDay(d); this.flash(md(d) + 'を臨時休業にしました。' + (hit.length ? 'この日はイベント「' + hit.map(e => e.title).join('」「') + '」があります' : '公開ページと検索に反映されます')); },
+      clashes: temps.flatMap(d => onDay(d).map(e => ({ text: md(d) + 'の臨時休業は、イベント「' + e.title + '」と重なります。中止する場合は、イベント画面で中止にしてください。' }))), goEventsView: open('events'),
+      temps: temps.map(d => ({ label: md(d), aria: md(d) + 'の臨時休業を取り消す', del: () => { setTemps(temps.filter(x => x !== d)); this.flash(md(d) + 'の臨時休業を取り消しました'); } })), hasTemps: temps.length > 0, canNotice: !limited && !v.shut,
+      notice: () => this.setState({ view: 'news', newsText: '本日は臨時休業します。' }),
+      todos, noTodo: !todos.length, lacks, noLack: !lacks.length, stats, evs, noEv: !evs.length, news, noNews: !news.length, showPlans: !limited, limited, contract, others, hasOthers: others.length > 0
+    };
+  }
+  base() {
+    if (!this._base) this._base = JSON.parse(JSON.stringify({ v: this.initV(), events: this.seed(), news: this.initNews() }));
+    return this._base;
+  }
+  // 項目ごとの表示名と更新情報の種別
+  fieldMeta() {
+    const m = {}, sch = this.schema();
+    Object.keys(sch).forEach(tab => sch[tab].forEach(sec => {
+      const kind = tab !== 'basic' ? '設備' : sec.title === '基本' ? '基本情報' : sec.title === '料金' ? '料金' : '営業時間';
+      const prefix = tab === 'sauna' && sec.gendered ? sec.title + ' ' : '';
+      sec.rows.forEach(r => {
+        if (r.cols) r.cols.forEach((c, i) => { if (c) m[c.key] = { label: r.label + '（' + sec.heads[i] + '）', kind, unit: c.unit || '' }; });
+        else if (sec.gendered) [['_m', '男湯'], ['_f', '女湯']].forEach(g => { m[r.key + g[0]] = { label: prefix + r.label + '（' + g[1] + '）', kind, unit: r.unit || '' }; });
+        else { m[r.key] = { label: r.label, kind, unit: r.unit || '' }; if (r.kind === 'tn') m[r.key + '_p'] = { label: r.label + 'の料金', kind, unit: r.unit || '' }; }
+      });
+    }));
+    return m;
+  }
+  changes() {
+    const b = this.base(), s = this.state, meta = this.fieldMeta(), rev = this._rev || {}, out = [];
+    const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+    const fmt = (x, unit) => x === true ? 'あり' : x === false ? 'なし' : Array.isArray(x) ? (x.join('、') || 'なし') : (x === '' || x == null) ? '（なし）' : x + unit;
+    this.stores().forEach(st => {
+      const id = st.id, v = this.vOf(id), v0 = b.v[id], sento = v.name || st.name;
+      Object.keys(v).forEach(k => {
+        if (k === 'photos' || same(v[k], v0[k])) return;
+        const days = x => (x || []).map(d => Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10))).join('、') || 'なし';
+        const f = meta[k] || (k === 'tempClosed' ? { label: '臨時休業日', kind: '営業時間', unit: '' } : { label: k, kind: '設備', unit: '' });
+        out.push({ oid: 'v:' + id + ':' + k + ':' + (rev[id + k] || 0), store: id, sento, kind: f.kind, key: k, before: v0[k] === undefined ? '' : v0[k], check: ['name', 'addr', 'category'].indexOf(k) >= 0, text: f.label + '：' + (k === 'tempClosed' ? days(v0[k]) + ' → ' + days(v[k]) : fmt(v0[k], f.unit) + ' → ' + fmt(v[k], f.unit)) });
+      });
+      const ph = v.photos || [], ph0 = v0.photos || [];
+      if (!same(ph, ph0)) {
+        const add = ph.filter(p => !ph0.some(q => q.id === p.id)).map(p => p.name), del = ph0.filter(p => !ph.some(q => q.id === p.id)).map(p => p.name);
+        const t = [add.length ? '写真を追加（' + add.join('・') + '）' : '', del.length ? '写真を削除（' + del.join('・') + '）' : ''].filter(Boolean).join('、') || '写真の並び順を変更';
+        out.push({ oid: 'photos:' + id, store: id, sento, kind: '写真', text: t });
+      }
+      const news = this.newsOf(id);
+      news.forEach(n => {
+        const o = b.news[id].find(x => x.id === n.id);
+        if (!o) out.push({ oid: 'n:' + id + ':' + n.id, store: id, sento, kind: 'お知らせ', text: '「' + n.text + '」を追加' });
+        else if (o.text !== n.text || (o.body || '') !== (n.body || '') || !!o.pinned !== !!n.pinned) {
+          const t = [o.text !== n.text ? '見出しを「' + n.text + '」に変更' : '', (o.body || '') !== (n.body || '') ? '本文を変更' : '', !!o.pinned !== !!n.pinned ? (n.pinned ? '先頭に固定' : '固定を解除') : ''].filter(Boolean).join('、');
+          out.push({ oid: 'ne:' + id + ':' + n.id, store: id, sento, kind: 'お知らせ', text: '「' + o.text + '」の' + t });
+        }
+      });
+      b.news[id].filter(o => !news.some(n => n.id === o.id)).forEach(o => out.push({ oid: 'nd:' + id + ':' + o.id, store: id, sento, kind: 'お知らせ', text: '「' + o.text + '」を削除' }));
+    });
+    const storeName = id => (this.stores().find(x => x.id === id) || {}).name || '';
+    const md = d => Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10));
+    const strip = ({ opsHidden, ...r }) => r;
+    const ev = (e, text) => out.push({ oid: 'e:' + e.id, sento: storeName(e.store), kind: 'イベント', text });
+    s.events.forEach(e => {
+      const o = b.events.find(x => x.id === e.id);
+      if (!o) ev(e, '「' + e.title + '」を' + (e.status === 'cancelled' ? '登録して中止' : '登録') + '（' + md(e.date) + '）');
+      else if (o.status !== e.status) ev(e, '「' + e.title + '」を' + (e.status === 'cancelled' ? '中止にしました' : '開催に戻しました'));
+      else if (!same(strip(o), strip(e))) ev(e, '「' + e.title + '」の内容を変更');
+    });
+    b.events.filter(o => !s.events.some(e => e.id === o.id)).forEach(o => ev(o, '「' + o.title + '」を削除'));
+    return out;
+  }
+  track() {
+    const items = this.changes(), json = JSON.stringify(items);
+    if (json === (this._sent || '[]')) return;
+    this._sent = json;
+    setTimeout(() => {
+      try { window.parent.postMessage({ type: 'log', items }, '*'); } catch (x) {}
+      try { const bc = new BroadcastChannel('sento-log'); bc.postMessage(items); bc.close(); } catch (x) {}
+    }, 0);
+  }
+  // 公開ページは梅の湯だけ。お知らせとイベントも一緒に送る
+  publishFac(fac) {
+    if (this.state.store !== 'umenoyu') return;
+    this.send({ ...fac, news: this.newsOf('umenoyu'), events: this.state.events.filter(e => e.store === 'umenoyu') });
+  }
+  send(v) {
+    try { window.parent.postMessage({ type: 'fac', v }, '*'); } catch (x) {}
+    try { localStorage.setItem('sento-fac', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('sento-fac') || '{}'), v, { allEvents: undefined, show: undefined, subscribe: undefined, plan: undefined }))); } catch (x) {}
+    try { const bc = new BroadcastChannel('sento-fac'); bc.postMessage(v); bc.close(); } catch (x) {}
+  }
+  defaults() {
+    return { name: '梅の湯', shut: false, intro: '日ノ出町の住宅街で続く町の銭湯です。サウナと露天風呂をお楽しみください。', category: '銭湯', addr: '神奈川県横浜市中区日ノ出町3-12-8', tel: '045-231-XXXX', wd_a: '520', wd_m: '200', wd_k: '80', we_a: '550', we_m: '220', we_k: '90', ss_a: '600', ss_m: '250', ss_k: '100', ss_name: '冬至ゆず湯・年末年始', ss_range: '12/22、12/29〜1/3',
+      hwd: '15:00〜24:00', hwe: '14:00〜24:00', hmode: '曜日どおり', htime: '', hdmode: '平日・土日祝でまとめる', hd0: '休み', hd1: '15:00〜24:00', hd2: '15:00〜24:00', hd3: '15:00〜24:00', hd4: '15:00〜24:00', hd5: '14:00〜24:00', hd6: '14:00〜24:00', closed: '月曜日',
+      tags: ['電気風呂', 'ジェットバス', '薬湯', '露天風呂'], onsen: false, onsenName: '',
+      hot_m: true, hot_f: true, hot_t_m: '90', hot_t_f: '90', hot_c_m: '8', hot_c_f: '8', hot_p_m: '300', hot_p_f: '300',
+      low_m: true, low_f: false, low_t_m: '60', low_t_f: '', low_c_m: '6', low_c_f: '', low_p_m: '0', low_p_f: '',
+      mist_m: false, mist_f: true, mist_t_m: '', mist_t_f: '45', mist_c_m: '', mist_c_f: '5', mist_p_m: '', mist_p_f: '0',
+      loyly: true, loylyAt: '土日 15時〜',
+      cold_m: true, cold_f: true, cold_t_m: '17', cold_t_f: '17', source: '天然地下水',
+      svcCut: true, svcCut_p: '1500', svcNail: false, svcNail_p: '500', svcMassage: true, svcMassage_p: '3000',
+      rest: true, restType: '座敷', chair: '6', food: false, vend: true, massage: false, tv: true, laundry: false, tempClosed: [], other1: '岩盤浴', other1_p: '500', other2: '貸切風呂', other2_p: '1500',
+      pk_has: true, pk_n: '12', pk_fee: '無料', roof: '一部あり', bike: true, station: '日ノ出町駅', walk: '5',
+      towel: true, towelFee: '100', shampoo: true, dryer: '無料', locker: '100円リターン式', baby: true,
+      wheel: false, wheelNote: '入口に段差あり', stroller: true, tattoo: '要相談', foreign: false,
+      photos: [{ id: 1, name: '外観', c: '#D9C3A5' }, { id: 2, name: '浴室', c: '#B9D3CE' }, { id: 3, name: 'サウナ室', c: '#E3B5A9' }], card: true, pay: ['PayPay', 'Suica'], ticket: true, discount: 'ふれあい入浴デー（毎月26日）' };
+  }
+  schema() {
+    const N = key => ({ key, kind: 'num', unit: '円' });
+    const T = (key, label, kind, extra) => Object.assign({ key, label, kind }, extra || {});
+    const sauna = (title, p, range) => ({ title, gendered: true, note: range, rows: [
+      T(p, '有無', 'toggle'), T(p + '_t', '設定温度', 'num', { unit: '℃' }), T(p + '_c', '定員', 'num', { unit: '人' }), T(p + '_p', '追加料金', 'num', { unit: '円' }) ] });
+    return {
+      basic: [
+        { title: '基本', rows: [T('name', '店舗名', 'text'), T('category', '区分', 'choice', { opts: ['銭湯', 'スーパー銭湯'] }), T('addr', '住所', 'text'), T('tel', '電話番号', 'text'), T('intro', '紹介文', 'text')] },
+        { title: '料金', heads: ['平日', '土日祝', '特定（シーズン）'], rows: [
+          { label: '大人料金', cols: [N('wd_a'), N('we_a'), N('ss_a')] }, { label: '中人（小学生）料金', cols: [N('wd_m'), N('we_m'), N('ss_m')] }, { label: '小人（未就学児）料金', cols: [N('wd_k'), N('we_k'), N('ss_k')] },
+          { label: 'シーズン名', cols: [null, null, { key: 'ss_name', kind: 'text', ph: '例：冬至ゆず湯' }] }, { label: '適用期間・日', cols: [null, null, { key: 'ss_range', kind: 'text', ph: '例：12/22、12/29〜1/3' }] }] },
+        { title: '営業時間（男湯・女湯共通／すぐ反映）', gendered: false, rows: [T('hdmode', '入力のしかた', 'choice', { opts: ['平日・土日祝でまとめる', '曜日ごとに設定'] }), T('hwd', '平日', 'text', { ph: '例：15:00〜24:00', when: v => v.hdmode !== '曜日ごとに設定' }), T('hwe', '土日祝', 'text', { ph: '例：14:00〜24:00', when: v => v.hdmode !== '曜日ごとに設定' }), T('hd0', '月曜日', 'text', { ph: '例：15:00〜24:00（休みの日は「休み」）', when: v => v.hdmode === '曜日ごとに設定' }), T('hd1', '火曜日', 'text', { ph: '例：15:00〜24:00（休みの日は「休み」）', when: v => v.hdmode === '曜日ごとに設定' }), T('hd2', '水曜日', 'text', { ph: '例：15:00〜24:00（休みの日は「休み」）', when: v => v.hdmode === '曜日ごとに設定' }), T('hd3', '木曜日', 'text', { ph: '例：15:00〜24:00（休みの日は「休み」）', when: v => v.hdmode === '曜日ごとに設定' }), T('hd4', '金曜日', 'text', { ph: '例：15:00〜24:00（休みの日は「休み」）', when: v => v.hdmode === '曜日ごとに設定' }), T('hd5', '土曜日', 'text', { ph: '例：15:00〜24:00（休みの日は「休み」）', when: v => v.hdmode === '曜日ごとに設定' }), T('hd6', '日曜日', 'text', { ph: '例：15:00〜24:00（休みの日は「休み」）', when: v => v.hdmode === '曜日ごとに設定' }),  T('hmode', '祝日の扱い', 'choice', { opts: ['曜日どおり', '休み', '時間を指定'] }), T('htime', '祝日の営業時間', 'text', { ph: '例：14:00〜22:00', when: v => v.hmode === '時間を指定' })] },
+        { title: '定休日', rows: [T('closed', '定休日', 'text', { ph: '例：月曜日' })] }
+      ],
+      bath: [{ title: '浴槽', rows: [T('tags', '浴槽タグ', 'chips', { opts: ['電気風呂', 'ジェットバス', '薬湯', '炭酸泉', '露天風呂'] }), T('onsen', '天然温泉', 'toggle', { onText: 'はい', offText: 'いいえ' }), T('onsenName', '源泉名・泉質', 'text', { ph: '天然温泉の場合のみ' })] }],
+      sauna: [sauna('高温サウナ', 'hot', '目安：80〜100℃のドライサウナ'), sauna('低温サウナ', 'low', '目安：50〜70℃'), sauna('ミストサウナ', 'mist', '目安：40〜50℃のスチーム（ミスト）'),
+        { title: 'ロウリュ', rows: [T('loyly', 'ロウリュ実施', 'toggle'), T('loylyAt', '実施曜日・時間帯', 'text', { ph: '例：土日 15時〜' })] }],
+      cold: [{ title: '水風呂', gendered: true, rows: [T('cold', '有無', 'toggle'), T('cold_t', '水温目安', 'num', { unit: '℃' })] }, { title: '水源', rows: [T('source', '水源', 'choice', { opts: ['天然地下水', 'チラー（人工冷却）'] })] }],
+      rest: [{ title: '休憩・館内設備', rows: [T('rest', '休憩スペース', 'toggle'), T('restType', '形式', 'text', { ph: '座敷／イス席 など' }), T('chair', 'ととのいイス設置数', 'num', { unit: '脚' }), T('food', '食事処・軽食', 'toggle'), T('vend', '自販機・ドリンクバー', 'toggle'), T('massage', 'マッサージ機', 'toggle'), T('tv', 'テレビ・漫画コーナー', 'toggle'), T('laundry', 'コインランドリー', 'toggle')] }, { title: 'その他設備', note: '上の項目にない設備を2つまで入力できます。無料の場合は金額に0を入力します。', rows: [T('other1', 'その他設備①の名称', 'text', { ph: '例：岩盤浴' }), T('other1_p', 'その他設備①の金額', 'num', { unit: '円' }), T('other2', 'その他設備②の名称', 'text', { ph: '例：貸切風呂' }), T('other2_p', 'その他設備②の金額', 'num', { unit: '円' })] }],
+      service: [{ title: 'サロン・サービス（有料）', note: '料金は「○○円〜」の目安を入力します。', rows: [T('svcCut', 'カットサロン', 'tn', { unit: '円〜' }), T('svcNail', '爪切りサロン', 'tn', { unit: '円〜' }), T('svcMassage', 'マッサージ', 'tn', { unit: '円〜' })] }],
+      parking: [{ title: '駐車場・アクセス', rows: [T('pk_has', '駐車場', 'toggle'), T('pk_n', '駐車台数', 'num', { unit: '台' }), T('pk_fee', '駐車料金', 'text', { ph: '無料／有料（金額）' }), T('roof', '屋根の有無', 'choice', { opts: ['屋根あり', '屋根なし', '一部あり'] }), T('bike', '駐輪場', 'toggle'), T('station', '最寄り駅・バス停', 'text'), T('walk', '駅からの徒歩', 'num', { unit: '分' })] }],
+      rental: [{ title: 'レンタル・アメニティ', rows: [T('towel', 'タオルレンタル', 'toggle'), T('towelFee', 'レンタル料金', 'num', { unit: '円' }), T('shampoo', 'シャンプー・ボディソープ', 'toggle', { onText: '備え付け', offText: 'なし' }), T('dryer', 'ドライヤー', 'choice', { opts: ['無料', '有料', 'なし'] }), T('locker', 'ロッカーの方式', 'text'), T('baby', 'ベビーベッド・子供用設備', 'toggle')] }],
+      access: [{ title: 'バリアフリー・利用方針', rows: [T('wheel', '車椅子対応', 'toggle'), T('wheelNote', '段差などの注記', 'text'), T('stroller', 'ベビーカー入店', 'toggle', { onText: '可', offText: '不可' }), T('tattoo', '入れ墨・タトゥー', 'choice', { opts: ['可', '不可', '要相談'] }), T('foreign', '外国人観光客対応', 'toggle')] }],
+      pay: [{ title: '決済・クーポン', rows: [T('card', 'クレジットカード', 'toggle'), T('pay', '電子マネー・QR決済', 'chips', { opts: ['PayPay', 'Suica', 'PASMO', '楽天ペイ', 'd払い', 'au PAY'] }), T('ticket', '回数券・前売券', 'toggle'), T('discount', '割引制度', 'text', { ph: '例：ふれあい入浴デー' })] }]
+    };
+  }
+  cats() {
+    return {
+      sauna: { label: 'サウナ', bg: '#F7DDD6', fg: '#8E2F1C' },
+      season: { label: '季節湯', bg: '#D5EBE7', fg: '#13504A' },
+      workshop: { label: '体験・講座', bg: '#F5E4C4', fg: '#7A4E0E' },
+      special: { label: '特別営業・催し', bg: '#E6DEEC', fg: '#51405F' }
+    };
+  }
+  stores() { return [{ id: 'umenoyu', name: '梅の湯', area: '神奈川県' }, { id: 'matsunoyu', name: '松の湯', area: '神奈川県' }, { id: 'takenoyu', name: '竹の湯', area: '神奈川県' }]; }
+  flash(msg) { this.setState({ toast: msg }); setTimeout(() => this.setState({ toast: '' }), 2200); }
+  setField(k, v) { this.setState({ form: { ...this.state.form, [k]: v } }); }
+  renderVals() {
+    const s = this.state, cats = this.cats(), stores = this.stores();
+    const cur = stores.find(x => x.id === s.store);
+    const dows = ['日', '月', '火', '水', '木', '金', '土'];
+    const list = s.events.filter(e => e.store === s.store).sort((a, b) => a.date.localeCompare(b.date));
+    const rows = list.map(e => {
+      const d = new Date(e.date + 'T00:00:00'), c = cats[e.cat], cancelled = e.status === 'cancelled';
+      return {
+        month: d.getMonth() + 1, day: d.getDate(), dow: dows[d.getDay()], title: e.title,
+        time: e.start ? (e.start + (e.end ? '〜' + e.end : '〜')) + (e.endDate ? '（毎日）' : '') : '終日',
+        range: e.endDate ? '〜' + Number(e.endDate.slice(5, 7)) + '/' + Number(e.endDate.slice(8, 10)) + 'まで' : '',
+        catLabel: c.label,
+        catStyle: 'padding:2px 10px;border-radius:999px;font-weight:700;background:' + c.bg + ';color:' + c.fg,
+        statusLabel: e.opsHidden ? '運営により非公開' : cancelled ? '中止' : '公開中',
+        statusStyle: cancelled || e.opsHidden ? 'font-weight:700;color:#8E2F1C' : 'font-weight:700;color:#13504A',
+        rowStyle: 'display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid #E1D5B8;' + (s.editingId === e.id ? 'background:#F7F1E6;box-shadow:inset 4px 0 0 #C1442C;' : '') + (cancelled ? 'opacity:.7;' : ''),
+        cancelLabel: cancelled ? '再開' : '中止',
+        removeLabel: e.title + 'を削除',
+        edit: () => this.setState({ editingId: e.id, form: { title: e.title, date: e.date, endDate: e.endDate || '', start: e.start, end: e.end, cat: e.cat, fee: e.fee, resv: e.resv, note: e.note, detail: e.detail }, errTitle: false, errDate: false, errEnd: false }),
+        toggleCancel: () => { this.setState({ events: s.events.map(x => x.id === e.id ? { ...x, status: cancelled ? 'published' : 'cancelled' } : x) }); this.flash(cancelled ? '開催に戻しました' : '中止にしました（カレンダーには「中止」と表示されます）'); },
+        remove: () => { this.setState({ events: s.events.filter(x => x.id !== e.id), editingId: s.editingId === e.id ? null : s.editingId, form: s.editingId === e.id ? this.blank() : s.form }); this.flash('削除しました'); }
+      };
+    });
+    const catChips = Object.keys(cats).map(k => ({
+      label: cats[k].label, on: s.form.cat === k,
+      style: 'min-height:44px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:700;border:2px solid ' + (s.form.cat === k ? cats[k].fg : '#E1D5B8') + ';background:' + (s.form.cat === k ? cats[k].bg : '#FFFFFF') + ';color:' + (s.form.cat === k ? cats[k].fg : '#5B5648'),
+      pick: () => this.setField('cat', k)
+    }));
+    const navDefs = [
+      ['dash', 'ダッシュボード', 'M3 9l6-5 6 5v6H3z'], ['basic', '基本情報', 'M4 3h10v12H4zM7 7h4M7 10h4'], ['facility', '設備情報', 'M3 14h12M5 14V8a4 4 0 018 0v6'],
+      ['news', 'お知らせ', 'M4 5h10v7H8l-3 3v-3H4z'], ['events', 'イベント', 'M3 5h12v10H3zM3 8h12M6 3v3M12 3v3'], ['photo', '写真管理', 'M3 5h12v9H3zM6 12l3-3 3 3'], ['billing', '契約・請求', 'M3 6h12v8H3zM3 9h12']
+    ];
+    const nav = navDefs.map(n => ({
+      label: n[1], icon: n[2],
+      style: 'display:flex;align-items:center;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;font-size:14px;text-align:left;font-weight:' + (s.view === n[0] ? '700' : '500') + ';background:' + (s.view === n[0] ? '#EFE5D2' : 'transparent') + ';color:#221F1A',
+      pick: () => this.setState({ view: n[0], menuOpen: false })
+    }));
+    const facTabDefs = [['bath', '浴槽'], ['sauna', 'サウナ'], ['cold', '水風呂'], ['rest', '休憩'], ['service', 'サロン・サービス'], ['parking', '駐車場'], ['rental', 'レンタル'], ['access', 'バリアフリー'], ['pay', '決済']];
+    const sch = this.schema(), dk = s.store + ':' + s.view, draft = (s.drafts || {})[dk] || {}, baseOf = (s.bases || {})[dk] || {}, V = { ...s.v, ...draft };
+    const dirty = Object.keys(draft).some(k => JSON.stringify(draft[k]) !== JSON.stringify(s.v[k]));
+    const noName = [1, 2].filter(n => String(V['other' + n + '_p'] || '') !== '' && !String(V['other' + n] || '').trim());
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const setDraft = (d, b) => this.setState({ drafts: { ...(this.state.drafts || {}), [dk]: d }, bases: { ...(this.state.bases || {}), [dk]: b || {} }, askKey: '' });
+    // 入力を始めた後に運営が変えた項目
+    const conflicts = Object.keys(draft).filter(k => !same(baseOf[k], s.v[k]) && !same(draft[k], s.v[k]));
+    const commit = d => { const nv = { ...this.state.v, ...d, confirmed: true }; this.setState({ v: nv }); setDraft({}); this.publishFac(nv); this.flash('保存しました。公開ページに反映されます'); };
+    const setV = (k, val) => {
+      const d = { ...((this.state.drafts || {})[dk] || {}) }, b = { ...((this.state.bases || {})[dk] || {}) };
+      if (!(k in b)) b[k] = this.state.v[k];
+      if (same(val, b[k])) { delete d[k]; delete b[k]; } else d[k] = val;
+      setDraft(d, b);
+    };
+    if (!this._pub) { this._pub = true; setTimeout(() => this.publishFac(this.state.v), 50); }
+    this.track();
+    const news = this.newsOf('umenoyu'), all = s.events.map(e => ({ ...e, sento: this.vOf(e.store).name }));
+    const others = {};
+    ['matsunoyu', 'takenoyu'].forEach(id => { others[id] = { ...this.vOf(id), news: this.newsOf(id), events: s.events.filter(e => e.store === id) }; });
+    const sig = JSON.stringify([news, all, others]);
+    if (sig !== this._csig) { this._csig = sig; setTimeout(() => this.send({ news, events: s.events.filter(e => e.store === 'umenoyu'), allEvents: all, others }), 0); }
+    const secDefs = s.view === 'basic' ? sch.basic : (sch[s.facTab] || []);
+    const blank = () => ({ aria: '', val: '', ph: '', unit: '', on: false, wrap: 'display:block', textStyle: 'display:none', numStyle: 'display:none', unitStyle: 'display:none', swStyle: 'display:none', knobStyle: 'display:none', swText: '', swTextStyle: 'display:none', onIn: () => {}, toggle: () => {}, chips: [] });
+    const mkCell = (r, key, who) => {
+      const val = V[key], hid = 'display:none';
+      const k = r.kind, isTN = k === 'tn', isT = k === 'toggle' || isTN, isTx = k === 'text', isN = k === 'num' || isTN, isC = k === 'chips' || k === 'choice';
+      const nkey = isTN ? key + '_p' : key, nval = V[nkey];
+      return {
+        aria: r.label + (who ? '（' + who + '）' : ''), val: isTx || isN ? (nval == null ? '' : nval) : '', ph: r.ph || '', unit: r.unit || '', on: isT ? !!val : false,
+        wrap: 'display:flex;align-items:center;gap:10px;min-width:0;' + ({ '男湯': '#EAF4FC', '女湯': '#FDEDEF' }[who] ? 'background:' + { '男湯': '#EAF4FC', '女湯': '#FDEDEF' }[who] + ';border-radius:10px;padding:8px 10px;align-self:stretch;' : '') + (who === '' ? 'grid-column:span 2' : ''),
+        textStyle: isTx ? 'flex:1;min-width:0;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;background:#FFFFFF;color:#221F1A' : hid,
+        numStyle: isN ? 'width:96px;min-height:44px;box-sizing:border-box;padding:0 10px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;text-align:right;background:#FFFFFF;color:#221F1A' : hid,
+        unitStyle: isN && r.unit ? 'font-size:13px;color:#5B5648' : hid,
+        swStyle: isT ? 'position:relative;width:52px;height:30px;border:0;border-radius:999px;padding:0;flex:none;background:' + (val ? '#1D6660' : '#8C8674') : hid,
+        knobStyle: 'position:absolute;top:3px;left:' + (val ? '25px' : '3px') + ';width:24px;height:24px;border-radius:50%;background:#FFFFFF;display:block',
+        swText: isT ? (val ? (r.onText || 'あり') : (r.offText || 'なし')) : '', swTextStyle: isT ? 'font-size:13px;color:#5B5648' : hid,
+        onIn: e => setV(nkey, e.target.value), toggle: () => setV(key, !val),
+        chips: isC ? r.opts.map(o => {
+          const on = k === 'chips' ? (val || []).indexOf(o) >= 0 : val === o;
+          return { label: o, on, style: 'min-height:40px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:700;border:2px solid ' + (on ? '#1D6660' : '#E1D5B8') + ';background:' + (on ? '#D5EBE7' : '#FFFFFF') + ';color:' + (on ? '#13504A' : '#5B5648'),
+            pick: () => setV(key, k === 'chips' ? (on ? val.filter(x => x !== o) : [...(val || []), o]) : o) };
+        }) : []
+      };
+    };
+    const secs = secDefs.map(sd => ({
+      title: sd.title, note: sd.note || '', noteStyle: sd.note ? 'padding:10px 20px;font-size:12.5px;color:#5B5648;line-height:1.7;border-top:1px solid #E1D5B8' : 'display:none',
+      heads: (sd.heads || (sd.gendered ? ['男湯', '女湯'] : [])).map(h => ({ t: h, style: { '男湯': '#D6E9F8', '女湯': '#F8D9DE' }[h] ? 'background:' + { '男湯': '#D6E9F8', '女湯': '#F8D9DE' }[h] + ';border-radius:8px;padding:4px 10px;justify-self:stretch' : '' })), gc: '200px ' + (sd.heads && sd.heads.length > 2 ? '1fr 1fr 1fr' : '1fr 1fr'),
+      rows: sd.rows.filter(r => !r.when || r.when(V)).map(r => ({ label: r.label,
+        cells: r.cols ? r.cols.map((c, i) => c ? mkCell(Object.assign({ label: r.label }, c), c.key, sd.heads[i]) : blank())
+          : sd.gendered ? [mkCell(r, r.key + '_m', '男湯'), mkCell(r, r.key + '_f', '女湯')] : [mkCell(r, r.key, '')] }))
+    }));
+    const anySauna = ['hot', 'low', 'mist'].some(x => V[x + '_m'] || V[x + '_f']);
+    const previewTags = [];
+    if (anySauna) previewTags.push({ label: 'サウナ' });
+    if (V.cold_m || V.cold_f) previewTags.push({ label: '水風呂' });
+    if (V.pk_has) previewTags.push({ label: '駐車場' });
+    const bill = s.billing, tierDefs = [[2, 4, bill.tiers[0]], [5, 9, bill.tiers[1]], [10, 99, bill.tiers[2]]], paying = stores.filter(x => !(bill.off || []).includes(x.id)), n = paying.filter(x => !(bill.ending || []).includes(x.id)).length;
+    const limited = bill.paid && (bill.off || []).includes(s.store);
+    const tiers = tierDefs.map(t => {
+      const on = n >= t[0] && n <= t[1];
+      return { range: t[0] === 10 ? '10店舗以上' : t[0] + '〜' + t[1] + '店舗', pct: t[2], badge: on ? '現在' : '',
+        style: 'display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:10px;border:1px solid ' + (on ? '#1D6660' : '#E1D5B8') + ';background:' + (on ? '#D5EBE7' : '#FFFFFF') + ';color:' + (on ? '#13504A' : '#221F1A') };
+    });
+    const base = bill.price, pct = tierDefs.reduce((p, t) => n >= t[0] ? t[2] : p, 0), off = Math.round(base * pct / 100);
+    const next = tierDefs.find(t => t[0] > n);
+    const fmt = v => v.toLocaleString('ja-JP');
+    const titles = { events: 'イベント', billing: '契約・請求', dash: 'ダッシュボード', basic: '基本情報', facility: '設備情報', news: 'お知らせ', photo: '写真管理' };
+    return {
+      dash: this.dash(limited, stores),
+      pv: { shut: !!s.v.shut, name: s.v.name, addr: s.v.addr, intro: limited ? '' : s.v.intro, category: s.v.category, hours: s.v.hdmode === '曜日ごとに設定' ? '曜日ごとに設定' : s.v.hwd, closed: s.v.closed || 'なし', price: s.v.wd_a || '—', news: limited ? '契約すると表示されます' : (this.sortNews(s.news).find(n => !n.hidden) || { text: 'まだありません' }).text },
+      isPaid: bill.paid, isFree: !bill.paid,
+      planName: limited ? '基本の掲載（未契約）' : bill.paid && (bill.ending || []).includes(s.store) ? '簡易HPプラン（解約予定）' : bill.paid ? '簡易HPプラン（有料）' : '無料期間（全機能）', nextBill: bill.paid && !limited && !(bill.paid && (bill.ending || []).includes(s.store)) ? bill.next : '請求はありません', nextBillJ: bill.next, freeUntil: bill.until, price: bill.price,
+      planNote: limited ? 'お知らせ・イベント・写真・紹介文は、契約すると公開されます。' : bill.paid && (bill.ending || []).includes(s.store) ? bill.next + 'で終了します。それまではすべての機能を使えます。' : bill.paid ? 'すべての機能を使えます。' : bill.until + 'まで無料です。2年目以降は、契約しないと紹介文・写真・お知らせ・イベントが非表示になります。',
+      tierHint: next ? 'あと' + (next[0] - n) + '店舗を追加すると、全店舗が' + next[2] + '%OFFになります。' : '最大の割引が適用されています。',
+      openPublic: () => this.send({ show: { id: this.state.store, n: Date.now() } }),
+      storeName: s.v.name, menuOpen: s.menuOpen, toast: s.toast, nav, catChips, rows, tiers,
+      pageTitle: titles[s.view], isEvents: s.view === 'events' && !limited, isBilling: s.view === 'billing',
+      isStub: false,
+      isDash: s.view === 'dash', isForm: s.view === 'basic' || s.view === 'facility', isBasic: s.view === 'basic', isFacility: s.view === 'facility', isNews: s.view === 'news' && !limited, isPhoto: s.view === 'photo' && !limited, isLocked: limited && ['news', 'events', 'photo'].includes(s.view), goBilling: () => this.setState({ view: 'billing' }), isLimited: limited,
+      goFacility: () => this.setState({ view: 'facility' }), goNews: () => this.setState({ view: 'news' }), goEvents: () => this.setState({ view: 'events' }),
+      facTabs: facTabDefs.map(x => ({ label: x[1], on: s.facTab === x[0], pick: () => this.setState({ facTab: x[0] }),
+        style: 'min-height:40px;padding:0 16px;border-radius:999px;font-size:13px;font-weight:700;border:2px solid ' + (s.facTab === x[0] ? '#C1442C' : '#E1D5B8') + ';background:' + (s.facTab === x[0] ? '#F7DDD6' : '#FFFFFF') + ';color:' + (s.facTab === x[0] ? '#8E2F1C' : '#5B5648') })),
+      secs, previewTags, closedDays: V.closed || '', adultPrice: '平日 ' + (V.wd_a || '—') + '円／土日祝 ' + (V.we_a || '—') + '円',
+      dirty, hasNoName: noName.length > 0, noNameText: 'その他設備' + noName.map(n => n === 1 ? '①' : '②').join('と') + 'の名称を入力してください（金額だけでは公開されません）。',
+      askConflict: conflicts.length > 0 && s.askKey === dk,
+      conflictRows: conflicts.map(k => { const m = this.fieldMeta()[k] || { label: k, unit: '' }, f = x => x === true ? 'あり' : x === false ? 'なし' : Array.isArray(x) ? (x.join('、') || 'なし') : (x === '' || x == null) ? '（なし）' : x + m.unit; return { label: m.label, ops: f(s.v[k]), mine: f(draft[k]) }; }),
+      keepMine: () => commit(draft), keepOps: () => commit(Object.fromEntries(Object.entries(draft).filter(([k]) => !conflicts.includes(k)))),
+      pending: Object.keys(s.drafts || {}).filter(key => { const [id] = key.split(':'), v = this.vOf(id); return Object.keys(s.drafts[key]).some(k => !same(s.drafts[key][k], v[k])); }).map(key => { const [id, view] = key.split(':'), name = this.vOf(id).name + 'の' + (view === 'basic' ? '基本情報' : '設備情報'); return { name, aria: name + 'を開く', go: () => { if (this.state.store !== id) this.switchStore(id); this.setState({ view }); } }; }),
+      hasPending: Object.keys(s.drafts || {}).some(key => { const [id] = key.split(':'), v = this.vOf(id); return Object.keys(s.drafts[key]).some(k => !same(s.drafts[key][k], v[k])); }),
+      discard: () => { setDraft({}); this.flash('変更を取り消しました'); },
+      saveFac: () => {
+        if (noName.length) { this.flash('その他設備の名称を入力してください'); return; }
+        if (!dirty) { this.flash('変更はありません'); return; }
+        if (conflicts.length) { this.setState({ askKey: dk }); this.flash('運営が変更した項目があります。どちらを残すか選んでください'); return; }
+        commit(draft);
+      },
+      newsText: s.newsText, onNews: e => this.setState({ newsText: e.target.value }),
+      newsEditing: s.newsEdit != null, newsSaveLabel: s.newsEdit != null ? '更新する' : '投稿する',
+      cancelNewsEdit: () => this.setState({ newsEdit: null, newsText: '', newsBody: '', newsPin: false }),
+      newsBody: s.newsBody || '', onNewsBody: e => this.setState({ newsBody: e.target.value }),
+      toggleNewsPin: () => this.setState({ newsPin: !this.state.newsPin }),
+      newsPinLabel: s.newsPin ? '☑ 先頭に固定する' : '☐ 先頭に固定する',
+      newsPinStyle: 'min-height:44px;padding:0 14px;border-radius:8px;font-size:13px;color:#221F1A;border:2px solid ' + (s.newsPin ? '#C1442C;background:#F7DDD6;font-weight:700' : '#CBB98F;background:#FFFFFF'),
+      noNews: s.news.length === 0,
+      newsList: this.sortNews(s.news).map(n => ({ date: n.date, text: n.text, body: n.body || '', pinned: !!n.pinned, hidden: !!n.hidden, editing: s.newsEdit === n.id,
+        asking: s.newsDel === n.id, notAsking: s.newsDel !== n.id,
+        editAria: '「' + n.text + '」を編集', delAria: '「' + n.text + '」を削除',
+        edit: () => this.setState({ newsEdit: n.id, newsText: n.text, newsBody: n.body || '', newsPin: !!n.pinned, newsDel: null }),
+        ask: () => this.setState({ newsDel: n.id }), keep: () => this.setState({ newsDel: null }),
+        del: () => { this.setState({ news: this.state.news.filter(x => x.id !== n.id), newsDel: null, ...(this.state.newsEdit === n.id ? { newsEdit: null, newsText: '', newsBody: '', newsPin: false } : {}) }); this.flash('お知らせを削除しました'); } })),
+      postNews: () => {
+        const x = (this.state.newsText || '').trim(); if (!x) { this.flash('見出しを入力してください'); return; }
+        const extra = { body: (this.state.newsBody || '').trim(), pinned: !!this.state.newsPin }, clear = { newsText: '', newsBody: '', newsPin: false };
+        const eid = this.state.newsEdit;
+        if (eid != null) { this.setState({ news: this.state.news.map(n => n.id === eid ? { ...n, text: x, ...extra } : n), ...clear, newsEdit: null }); this.flash('お知らせを更新しました'); return; }
+        this._nid = (this._nid || 100) + 1;
+        this.setState({ news: [{ id: this._nid, date: '2026-12-18', text: x, ...extra }, ...this.state.news], ...clear }); this.flash('お知らせを公開しました');
+      },
+      photoCount: (s.v.photos || []).length, photoTiles: (s.v.photos || []).map((p, i, arr) => {
+        const move = d => { const n = arr.slice(), j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; const nv = { ...s.v, photos: n }; this.setState({ v: nv }); this.publishFac(nv); };
+        const nav = (ok) => 'flex:none;width:40px;min-height:40px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:12px;' + (ok ? '' : 'opacity:.35');
+        return { name: p.name,
+          style: 'position:relative;aspect-ratio:1;border-radius:10px;border:1px solid #E1D5B8;display:flex;align-items:center;justify-content:center;color:#5B5648;font-size:13px;font-weight:700;background:' + p.c,
+          badgeStyle: i === 0 ? 'position:absolute;left:6px;top:6px;padding:2px 8px;border-radius:999px;background:#221F1A;color:#FFF7EF;font-size:11px' : 'display:none',
+          left: () => move(-1), right: () => move(1), leftAria: p.name + 'を前へ', rightAria: p.name + 'を後ろへ', delAria: p.name + 'を削除',
+          leftStyle: nav(i > 0), rightStyle: nav(i < arr.length - 1),
+          del: () => { const nv = { ...s.v, photos: arr.filter((_, k) => k !== i) }; this.setState({ v: nv }); this.publishFac(nv); this.flash(p.name + 'を削除しました'); } };
+      }),
+      addPhoto: () => { const ph = s.v.photos || []; if (ph.length >= 8) { this.flash('写真は最大8枚までです'); return; }
+        const id = Math.max(0, ...ph.map(x => x.id)) + 1, cols = ['#D9C3A5', '#B9D3CE', '#E3B5A9', '#C9BFD6', '#E8D9A8', '#A9C4D6', '#D6B8C4', '#BFD8B0'];
+        const nv = { ...s.v, photos: [...ph, { id, name: '写真' + id, c: cols[id % cols.length] }] }; this.setState({ v: nv }); this.publishFac(nv); this.flash('写真を追加しました'); },
+      count: list.length, isEmpty: list.length === 0, form: s.form, errTitle: s.errTitle, errDate: s.errDate, errEnd: s.errEnd,
+      formTitle: s.editingId ? 'イベントを編集' : '新しいイベントを登録',
+      saveLabel: s.editingId ? '変更を保存して公開' : '登録して公開',
+      switchStyle: 'position:relative;width:52px;height:30px;border:0;border-radius:999px;padding:0;flex:none;background:' + (s.form.resv ? '#1D6660' : '#8C8674'),
+      knobStyle: 'position:absolute;top:3px;left:' + (s.form.resv ? '25px' : '3px') + ';width:24px;height:24px;border-radius:50%;background:#FFFFFF;display:block',
+      storeOptions: stores.map(x => ({ name: this.vOf(x.id).name, area: x.area, pick: () => this.switchStore(x.id),
+        style: 'display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;border:0;border-radius:8px;text-align:left;font-size:14px;color:#221F1A;background:' + (x.id === s.store ? '#EFE5D2' : 'transparent') })),
+      toggleMenu: () => this.setState({ menuOpen: !s.menuOpen }),
+      newEvent: () => this.setState({ editingId: null, form: this.blank(), errTitle: false, errDate: false, errEnd: false }),
+      onTitle: e => this.setField('title', e.target.value), onDate: e => this.setField('date', e.target.value), onEndDate: e => this.setField('endDate', e.target.value),
+      onStart: e => this.setField('start', e.target.value), onEnd: e => this.setField('end', e.target.value),
+      onFee: e => this.setField('fee', e.target.value), onNote: e => this.setField('note', e.target.value),
+      onDetail: e => this.setField('detail', e.target.value), toggleResv: () => this.setField('resv', !s.form.resv),
+      save: () => {
+        const f = s.form, et = !f.title.trim(), ed = !f.date;
+        const ee = !!(f.endDate && f.date && f.endDate < f.date);
+        if (et || ed || ee) { this.setState({ errTitle: et, errDate: ed, errEnd: ee }); return; }
+        if (s.editingId) {
+          this.setState({ events: s.events.map(x => x.id === s.editingId ? { ...x, ...f } : x), editingId: null, form: this.blank(), errTitle: false, errDate: false, errEnd: false });
+          this.flash('変更を公開しました');
+        } else {
+          const id = Math.max(0, ...s.events.map(x => x.id)) + 1;
+          this.setState({ events: [...s.events, { id, store: s.store, status: 'published', ...f }], form: this.blank(), errTitle: false, errDate: false, errEnd: false });
+          this.flash('イベントを公開しました');
+        }
+      },
+      subtotal: fmt(base * n), discountPct: pct, discountAmt: fmt(off * n), total: fmt((base - off) * n), storeCount: n,
+      billRows: paying.filter(x => !(bill.ending || []).includes(x.id)).map(x => ({ name: this.vOf(x.id).name, base: fmt(base), off: fmt(off), pay: fmt(base - off) })),
+      contractRows: paying.map(x => {
+        const name = this.vOf(x.id).name, ending = (bill.ending || []).includes(x.id), asking = !ending && s.cancelAsk === x.id;
+        const set = st => { this.setState({ cancelAsk: '' }); this.send({ plan: { key: x.id, st, n: Date.now() } }); };
+        return { name, ending, asking, normal: !ending && !asking, active: !ending,
+          note: ending ? '解約予定：' + bill.next + 'で終了します。それまではすべての機能を使えます。' : asking ? bill.next + 'で終了し、以降は紹介文・写真・お知らせ・イベントが非表示になります。' : '契約中',
+          aria: name + 'を解約する', undoAria: name + 'の解約を取り消す',
+          ask: () => this.setState({ cancelAsk: x.id }), keep: () => this.setState({ cancelAsk: '' }),
+          cancel: () => { set('leaving'); this.flash(name + 'を解約予定にしました'); }, undo: () => { set('active'); this.flash(name + 'の解約を取り消しました'); } };
+      }),
+      allEnding: n > 0 && paying.every(x => (bill.ending || []).includes(x.id)),
+      hasUnpaid: paying.length < stores.length, hasContract: paying.length > 0, noBillText: paying.length ? 'すべての店舗が解約予定のため、次回以降の請求はありません。' : '契約中の店舗がないため、請求はありません。', hasPaying: n > 0, noPaying: n === 0,
+      discountLabel: pct ? 'グループ割引 ' + pct + '%OFF 適用中' : 'グループ割引なし（2店舗から適用）',
+      unpaidRows: stores.filter(x => !paying.includes(x)).map(x => ({ name: x.name, label: '月額' + fmt(base) + '円で申し込む', aria: x.name + 'を申し込む', apply: () => { this.send({ subscribe: { key: x.id, n: Date.now() } }); this.flash(x.name + 'を申し込みました'); } }))
+    };
+  }
+}
+</script>
+</body>
+</html>

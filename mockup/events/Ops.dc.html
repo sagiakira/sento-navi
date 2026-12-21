@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>運営管理画面 グループ・イベント</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;display:flex;background:#F7F1E6;color:#221F1A;font-family:'Zen Kaku Gothic New',sans-serif;font-size:14px;position:relative;overflow:hidden">
+
+<div style="width:240px;flex:none;background:#221F1A;color:#F7F1E6;display:flex;flex-direction:column;padding:24px 14px;box-sizing:border-box;gap:20px">
+  <div style="padding:0 8px;display:flex;flex-direction:column;gap:2px"><div style="font-family:'Shippori Mincho',serif;font-weight:700;font-size:22px">銭湯ナビ</div><div style="font-size:12px;color:#E1D5B8">運営管理画面</div></div>
+  <div style="display:flex;flex-direction:column;gap:2px">
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="7"><button onClick="{{n.pick}}" style="{{n.style}}">{{n.label}}</button></sc-for>
+  </div>
+</div>
+
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden">
+  <div style="padding:20px 32px;border-bottom:1px solid #E1D5B8"><h1 style="margin:0;font-family:'Shippori Mincho',serif;font-size:26px">{{pageTitle}}</h1></div>
+
+  <!-- groups -->
+  <sc-if value="{{isGroups}}" hint-placeholder-val="{{ true }}">
+  <div style="flex:1;min-height:0;display:flex;gap:20px;padding:20px 32px;box-sizing:border-box">
+    <div style="width:290px;flex:none;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;overflow:hidden;display:flex;flex-direction:column">
+      <div style="padding:8px 16px;border-bottom:1px solid #E1D5B8;font-weight:700;display:flex;justify-content:space-between;align-items:center"><span>運営グループ（{{groupCount}}）</span><button onClick="{{newGroup}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">＋ 新規作成</button></div>
+      <sc-for list="{{groupList}}" as="g" hint-placeholder-count="3">
+        <button onClick="{{g.pick}}" style="{{g.style}}"><span style="font-weight:700;font-size:15px">{{g.name}}</span><span style="font-size:12px;color:#5B5648">{{g.sub}}</span></button>
+      </sc-for>
+    </div>
+
+    <div style="flex:1;min-width:0;overflow:auto;display:flex;gap:20px;align-items:flex-start">
+      <div style="flex:1.2;min-width:0;display:flex;flex-direction:column;gap:16px">
+        <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px">
+          <h2 style="margin:0;font-size:16px">グループ情報</h2>
+          <div style="display:flex;flex-direction:column;gap:6px"><label for="g-name" style="font-size:13px;font-weight:700">グループ名</label><input id="g-name" type="text" value="{{cur.name}}" onChange="{{onName}}" style="min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:15px;color:#221F1A;background:#FFFFFF"></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><label for="g-bill" style="font-size:13px;font-weight:700">請求書の宛先</label><input id="g-bill" type="text" value="{{cur.bill}}" onChange="{{onBill}}" style="min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:15px;color:#221F1A;background:#FFFFFF"></div>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;overflow:hidden">
+          <div style="padding:14px 18px;border-bottom:1px solid #E1D5B8;display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:16px">所属店舗</h2><span style="font-size:13px;color:#5B5648">{{storeCount}}店舗</span></div>
+          <sc-if value="{{noStores}}" hint-placeholder-val="{{ false }}"><div style="padding:18px;color:#5B5648">所属店舗がありません。下から追加してください。</div></sc-if>
+          <sc-for list="{{storeRows}}" as="s" hint-placeholder-count="3">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 18px;border-bottom:1px solid #E1D5B8;min-height:56px"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:700">{{s.name}}</span><span style="font-size:12px;color:#5B5648">{{s.area}}</span></span><button onClick="{{s.remove}}" aria-label="{{s.aria}}" style="min-height:44px;padding:0 14px;border:1px solid #E3B5A9;border-radius:8px;background:#FFFFFF;color:#8E2F1C;font-size:13px">グループから外す</button></div>
+          </sc-for>
+          <div style="padding:14px 18px;background:#F7F1E6;display:flex;align-items:center;gap:10px">
+            <label for="g-add" style="font-size:13px;font-weight:700;flex:none">店舗を追加</label>
+            <select id="g-add" onChange="{{onPick}}" style="flex:1;min-height:44px;padding:0 10px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;background:#FFFFFF;color:#221F1A">
+              <option value="">グループ未所属の銭湯から選ぶ</option>
+              <sc-for list="{{freeOptions}}" as="o" hint-placeholder-count="3"><option value="{{o.id}}">{{o.label}}</option></sc-for>
+            </select>
+            <button onClick="{{addStore}}" style="min-height:44px;padding:0 18px;border:0;border-radius:999px;background:#C1442C;color:#FFF7EF;font-weight:700">追加</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:16px">
+        <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px">
+          <h2 style="margin:0;font-size:16px">割引の段階（全グループ共通）</h2>
+          <sc-for list="{{tiers}}" as="t" hint-placeholder-count="3">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><label for="{{t.id}}" style="font-size:14px">{{t.range}}</label><span style="display:flex;align-items:center;gap:6px"><input id="{{t.id}}" type="number" min="0" max="100" value="{{t.pct}}" onChange="{{t.onPct}}" style="width:72px;min-height:44px;box-sizing:border-box;padding:0 8px;border:1px solid #CBB98F;border-radius:8px;font-size:15px;text-align:right;color:#221F1A;background:#FFFFFF"><span>%OFF</span></span></div>
+          </sc-for>
+          <div style="font-size:12px;color:#5B5648;line-height:1.7">割引率は group_discount_tiers で管理します。変更は次回請求から反映されます。</div>
+        </div>
+        <sc-if value="{{isPaid}}" hint-placeholder-val="{{ false }}">
+        <div style="background:#EFE5D2;border:1px solid #CBB98F;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px">
+          <h2 style="margin:0;font-size:16px">{{cur.name}}の請求プレビュー</h2>
+          <sc-if value="{{noBill}}" hint-placeholder-val="{{ false }}"><div style="line-height:1.7">次回の請求対象の店舗がないため、請求はありません。</div></sc-if>
+          <sc-if value="{{hasBill}}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;justify-content:space-between"><span>通常（契約中 {{billCount}}店舗 × {{price}}円）</span><span>{{subtotal}}円</span></div>
+          <div style="display:flex;justify-content:space-between;color:#13504A"><span>グループ割引 {{pct}}%OFF</span><span>−{{discount}}円</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #CBB98F;padding-top:10px"><span style="font-weight:700">月額請求（1通にまとめて発行）</span><span style="font-family:'Shippori Mincho',serif;font-size:26px;font-weight:700">{{total}}円</span></div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button onClick="{{issue}}" style="min-height:44px;padding:0 22px;border:0;border-radius:999px;background:#C1442C;color:#FFF7EF;font-weight:700">まとめ請求を発行</button><span style="font-size:13px;font-weight:700;color:#13504A">{{issued}}</span></div>
+          </sc-if>
+        </div>
+        </sc-if>
+        <sc-if value="{{isFree}}" hint-placeholder-val="{{ true }}"><div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px">1年目は無料のため、請求はありません。グループと割引の設定は、2年目から使います。</div></sc-if>
+        <sc-if value="{{noStores}}" hint-placeholder-val="{{ false }}"><button onClick="{{delGroup}}" style="min-height:44px;padding:0 16px;border:1px solid #E3B5A9;border-radius:8px;background:#FFFFFF;color:#8E2F1C;font-size:13px;font-weight:700">このグループを削除</button></sc-if>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- events -->
+  <sc-if value="{{isEvents}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:16px;padding:20px 32px;box-sizing:border-box">
+    <div style="display:flex;align-items:center;gap:8px">
+      <sc-for list="{{filters}}" as="f" hint-placeholder-count="4"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button></sc-for>
+      <label for="ev-q" style="margin-left:auto;font-size:13px;color:#5B5648">銭湯名・タイトルで検索</label><input id="ev-q" type="text" value="{{evQ}}" onChange="{{onEvQ}}" style="width:240px;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;color:#221F1A;background:#FFFFFF"><span style="font-size:13px;color:#5B5648">{{evCount}}件</span>
+    </div>
+    <div style="flex:1;min-height:0;overflow:auto;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px">
+      <div style="display:flex;padding:10px 20px;background:#EFE5D2;font-size:12px;font-weight:700;color:#5B5648"><span style="width:110px">開催日</span><span style="flex:2">タイトル</span><span style="flex:1.2">銭湯</span><span style="width:140px">カテゴリ</span><span style="width:90px">状態</span><span style="width:150px;text-align:right">操作</span></div>
+      <sc-for list="{{evRows}}" as="r" hint-placeholder-count="8">
+        <div style="display:flex;align-items:center;padding:8px 20px;border-top:1px solid #E1D5B8;min-height:60px"><span style="width:110px;font-weight:500">{{r.date}}</span><span style="flex:2;font-weight:700">{{r.title}}</span><span style="flex:1.2;font-size:13px">{{r.sento}}<span style="color:#5B5648">（{{r.pref}}）</span></span><span style="width:140px"><span style="{{r.catStyle}}">{{r.catLabel}}</span></span><span style="width:90px;font-weight:700;{{r.statusColor}}">{{r.status}}</span><span style="width:150px;text-align:right"><button onClick="{{r.toggle}}" aria-label="{{r.aria}}" style="min-height:44px;padding:0 14px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px">{{r.action}}</button></span></div>
+      </sc-for>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- stores -->
+  <sc-if value="{{isStores}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:16px 32px;box-sizing:border-box">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><sc-for list="{{stFilters}}" as="f" hint-placeholder-count="3"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button></sc-for><span style="font-size:12px;color:#5B5648;margin-left:8px">区分</span><sc-for list="{{stCats}}" as="f" hint-placeholder-count="3"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button></sc-for><label for="st-q" style="margin-left:auto;font-size:13px;color:#5B5648">店舗名で検索</label><input id="st-q" type="text" value="{{query}}" onChange="{{onQuery}}" style="width:200px;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;color:#221F1A;background:#FFFFFF"></div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><span style="font-size:12px;color:#5B5648;margin-left:8px">都道府県</span><sc-for list="{{stPrefs}}" as="f" hint-placeholder-count="3"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button></sc-for><span style="font-size:12px;color:#5B5648;margin-left:8px">お店の確認</span><sc-for list="{{stConfirms}}" as="f" hint-placeholder-count="3"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button></sc-for><span style="font-size:12px;color:#5B5648;margin-left:8px">データソース</span><sc-for list="{{stSources}}" as="f" hint-placeholder-count="3"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button></sc-for></div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><button onClick="{{selAll}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">{{selAllLabel}}</button><span style="font-size:13px;font-weight:700">{{selCount}}件選択中</span><span style="font-size:12px;color:#5B5648;margin-left:8px">一括でステータス変更</span><button onClick="{{bulkPublish}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">公開にする</button><button onClick="{{bulkPending}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">確認中にする</button><button onClick="{{bulkClose}}" style="min-height:44px;padding:0 16px;border:1px solid #E3B5A9;border-radius:8px;background:#FFFFFF;color:#8E2F1C;font-size:13px;font-weight:700">閉店にする</button><button onClick="{{csv}}" style="margin-left:auto;min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">CSV出力</button></div>
+    <sc-if value="{{hasCsv}}" hint-placeholder-val="{{ false }}"><div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:12px 16px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700">{{csvTitle}}</span><button onClick="{{csvClose}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">閉じる</button></div><pre style="margin:0;max-height:120px;overflow:auto;font-size:12px;line-height:1.6;background:#F7F1E6;padding:10px;border-radius:8px">{{csvText}}</pre></div></sc-if>
+    <div style="flex:1;min-height:0;overflow:auto;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px">
+      <div style="display:flex;padding:10px 20px;background:#EFE5D2;font-size:12px;font-weight:700;color:#5B5648"><span style="width:52px">選択</span><span style="flex:1.4">銭湯名</span><span style="flex:1">都道府県</span><span style="width:120px">区分</span><span style="width:90px">運営主体</span><span style="width:100px">ステータス</span><span style="width:90px">お店の確認</span><span style="flex:1.5">データソース</span><span style="width:110px">最終確認日</span><span style="width:80px;text-align:right">操作</span></div>
+      <sc-if value="{{stEmpty}}" hint-placeholder-val="{{ false }}"><div style="padding:40px;text-align:center;color:#5B5648">該当する銭湯がありません</div></sc-if>
+      <sc-for list="{{stRows}}" as="r" hint-placeholder-count="3"><div style="display:flex;align-items:center;padding:8px 20px;border-top:1px solid #E1D5B8;min-height:56px"><span style="width:52px"><button onClick="{{r.sel}}" aria-pressed="{{r.selected}}" aria-label="{{r.selAria}}" style="{{r.selStyle}}">{{r.mark}}</button></span><span style="flex:1.4;font-weight:700">{{r.name}}</span><span style="flex:1;color:#5B5648">{{r.pref}}</span><span style="width:120px"><span style="{{r.catStyle}}">{{r.catLabel}}</span></span><span style="width:90px;color:#5B5648">{{r.op}}</span><span style="width:100px"><span style="{{r.statusStyle}}">{{r.statusLabel}}</span></span><span style="width:90px"><span style="{{r.cfStyle}}">{{r.cfLabel}}</span></span><span style="flex:1.5;color:#5B5648">{{r.source}}</span><span style="width:110px;color:#5B5648">{{r.date}}</span><span style="width:80px;text-align:right"><button onClick="{{r.edit}}" aria-label="{{r.aria}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">編集</button></span></div></sc-for>
+    </div>
+    <div style="font-size:12px;color:#5B5648">{{stCount}}件表示</div>
+  </div></sc-if>
+
+  <!-- store edit -->
+  <sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding:20px 32px;box-sizing:border-box">
+    <div style="display:flex;align-items:center;gap:12px"><button onClick="{{edBack}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-weight:700">← 店舗一覧へ</button><span style="font-family:'Shippori Mincho',serif;font-size:20px;font-weight:700">{{edTitle}}</span><button onClick="{{edSave}}" style="margin-left:auto;min-height:44px;padding:0 28px;border:0;border-radius:999px;background:#C1442C;color:#FFF7EF;font-weight:700">保存</button></div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><sc-for list="{{edTabs}}" as="f" hint-placeholder-count="3"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button></sc-for></div>
+    <sc-if value="{{isEdBasic}}" hint-placeholder-val="{{ false }}"><div style="flex:1;min-height:0;overflow:auto;display:flex;gap:20px;align-items:flex-start">
+      <div style="flex:1.4;min-width:0;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px">
+        <h2 style="margin:0;font-size:16px">基本情報</h2>
+        <div style="display:flex;flex-direction:column;gap:6px"><label for="e-name" style="font-size:13px;font-weight:700">店舗名</label><input id="e-name" type="text" value="{{ed.name}}" onChange="{{edOn.name}}" style="min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:15px;color:#221F1A;background:#FFFFFF"></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700">区分</span><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{edCats}}" as="f" hint-placeholder-count="2"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button></sc-for></div></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700">運営主体</span><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{edOps}}" as="f" hint-placeholder-count="2"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button></sc-for></div></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><label for="e-addr" style="font-size:13px;font-weight:700">住所</label><input id="e-addr" type="text" value="{{ed.addr}}" onChange="{{edOn.addr}}" style="min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:15px;color:#221F1A;background:#FFFFFF"></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><label for="e-intro" style="font-size:13px;font-weight:700">紹介文</label><input id="e-intro" type="text" value="{{edIntro}}" onChange="{{onIntro}}" style="min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:15px;color:#221F1A;background:#FFFFFF"></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><label for="e-tel" style="font-size:13px;font-weight:700">電話番号</label><input id="e-tel" type="text" value="{{ed.tel}}" onChange="{{edOn.tel}}" style="min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:15px;color:#221F1A;background:#FFFFFF"></div>
+        <div style="display:flex;flex-direction:column;gap:8px"><label for="e-temp" style="font-size:13px;font-weight:700">臨時休業日</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="e-temp" type="date" min="2026-12-18" value="{{tempDate}}" onChange="{{onTempDate}}" style="min-height:44px;padding:0 10px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;background:#FFFFFF;color:#221F1A"><button onClick="{{addTemp}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">追加</button></div><sc-for list="{{tempRows}}" as="d" hint-placeholder-count="1"><div style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700"><span>{{d.label}}</span><button onClick="{{d.del}}" aria-label="{{d.aria}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:999px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">取り消す</button></div></sc-for><sc-for list="{{clashRows}}" as="c" hint-placeholder-count="1"><div role="alert" style="background:#F6E9D3;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.7;font-weight:700">{{c.text}}</div></sc-for></div>
+        <div style="font-size:12px;color:#5B5648;line-height:1.7">保存するとすぐ公開ページへ反映し、更新情報に記録します。営業時間・料金・設備・写真は、上のタブで編集します。</div>
+      </div>
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:16px">
+        <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px"><h2 style="margin:0;font-size:16px">公開設定</h2><div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700">ステータス</span><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{edStatuses}}" as="f" hint-placeholder-count="2"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button></sc-for></div></div></div>
+        <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px">
+          <h2 style="margin:0;font-size:16px">内部情報（公開しません）</h2>
+          <div style="display:flex;flex-direction:column;gap:6px"><label for="e-source" style="font-size:13px;font-weight:700">データソース</label><input id="e-source" type="text" value="{{ed.source}}" onChange="{{edOn.source}}" style="min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:15px;color:#221F1A;background:#FFFFFF"></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><label for="e-date" style="font-size:13px;font-weight:700">最終確認日</label><input id="e-date" type="text" value="{{ed.date}}" onChange="{{edOn.date}}" style="min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:15px;color:#221F1A;background:#FFFFFF"></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><label for="e-union" style="font-size:13px;font-weight:700">所属組合</label><input id="e-union" type="text" value="{{ed.union}}" onChange="{{edOn.union}}" style="min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:15px;color:#221F1A;background:#FFFFFF"></div>
+        </div>
+      </div>
+    </div></sc-if>
+    <sc-if value="{{isEdOther}}" hint-placeholder-val="{{ false }}"><div style="flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:14px">
+      <sc-if value="{{isEdFac}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><sc-for list="{{facTabs}}" as="f" hint-placeholder-count="3"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button></sc-for></div></sc-if>
+      <sc-if value="{{isEdForm}}" hint-placeholder-val="{{ false }}"><sc-for list="{{secs}}" as="sec" hint-placeholder-count="3"><div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;flex:none;overflow:hidden"><div style="display:grid;grid-template-columns:{{sec.gc}};gap:12px;padding:10px 20px;background:#EFE5D2;font-weight:700;font-size:13px"><span>{{sec.title}}</span><sc-for list="{{sec.heads}}" as="h" hint-placeholder-count="3"><span style="{{h.style}}">{{h.t}}</span></sc-for></div><sc-for list="{{sec.rows}}" as="r" hint-placeholder-count="3"><div style="display:grid;grid-template-columns:{{sec.gc}};gap:12px;align-items:center;padding:8px 20px;border-top:1px solid #E1D5B8;min-height:52px"><span style="font-size:13px">{{r.label}}</span><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="3"><div style="{{c.wrap}}"><button onClick="{{c.toggle}}" aria-label="{{c.aria}}" aria-pressed="{{c.on}}" style="{{c.swStyle}}"><span style="{{c.knobStyle}}"></span></button><span style="{{c.swTextStyle}}">{{c.swText}}</span><input type="text" aria-label="{{c.aria}}" value="{{c.val}}" placeholder="{{c.ph}}" onChange="{{c.onIn}}" style="{{c.textStyle}}"><input type="number" aria-label="{{c.aria}}" value="{{c.val}}" onChange="{{c.onIn}}" style="{{c.numStyle}}"><span style="{{c.unitStyle}}">{{c.unit}}</span><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{c.chips}}" as="o" hint-placeholder-count="3"><button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="{{o.style}}">{{o.label}}</button></sc-for></div></div></sc-for></div></sc-for></div></sc-for></sc-if>
+      <sc-if value="{{isEdPhoto}}" hint-placeholder-val="{{ false }}"><div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px"><h2 style="margin:0;font-size:16px">写真（{{photoCount}} / 8枚）</h2><div style="display:flex;flex-wrap:wrap;gap:12px"><sc-for list="{{photos}}" as="p" hint-placeholder-count="3"><div style="width:200px;display:flex;flex-direction:column;gap:6px"><div style="{{p.boxStyle}}">{{p.name}}</div><button onClick="{{p.del}}" aria-label="{{p.aria}}" style="min-height:44px;padding:0 16px;border:1px solid #E3B5A9;border-radius:8px;background:#FFFFFF;color:#8E2F1C;font-size:13px;font-weight:700">削除</button></div></sc-for></div><div><button onClick="{{addPhoto}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">写真を追加</button></div></div></sc-if>
+      <sc-if value="{{isEdNews}}" hint-placeholder-val="{{ false }}"><div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0;font-size:16px">お知らせ</h2><sc-if value="{{noNews}}" hint-placeholder-val="{{ false }}"><div style="color:#5B5648">お知らせはありません</div></sc-if><sc-for list="{{newsRows}}" as="n" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:12px;border-top:1px solid #E1D5B8;padding-top:10px"><span style="width:110px;font-size:13px;color:#5B5648">{{n.date}}</span><span style="flex:1">{{n.text}}</span><span style="font-size:13px;font-weight:700">{{n.state}}</span><button onClick="{{n.toggle}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">{{n.action}}</button></div></sc-for></div></sc-if>
+    </div></sc-if>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{isImport}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:16px 32px;box-sizing:border-box">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><span style="font-size:12px;color:#5B5648;margin-left:8px">取り込むデータ</span><sc-for list="{{imSources}}" as="f" hint-placeholder-count="3"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button></sc-for><button onClick="{{imLoad}}" style="margin-left:auto;min-height:44px;padding:0 22px;border:0;border-radius:999px;background:#C1442C;color:#FFF7EF;font-weight:700">サンプルCSVを読み込む</button></div>
+    <sc-if value="{{imNone}}" hint-placeholder-val="{{ false }}"><div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:40px;text-align:center;color:#5B5648;line-height:1.9">CSVを読み込むと、取り込み前に内容と重複候補を確認できます。<br>列：銭湯名、都道府県、区分、住所、電話番号</div></sc-if>
+    <sc-if value="{{imLoaded}}" hint-placeholder-val="{{ false }}"><div style="font-weight:700">{{imSummary}}</div>
+    <div style="flex:1;min-height:0;overflow:auto;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px">
+      <div style="display:flex;padding:10px 20px;background:#EFE5D2;font-size:12px;font-weight:700;color:#5B5648"><span style="width:100px">判定</span><span style="flex:1">銭湯名</span><span style="flex:1.6">住所</span><span style="flex:1.4">確認内容</span><span style="width:320px">処理</span></div>
+      <sc-for list="{{imRows}}" as="r" hint-placeholder-count="3"><div style="display:flex;align-items:center;padding:8px 20px;border-top:1px solid #E1D5B8;min-height:56px"><span style="width:100px"><span style="{{r.badge}}">{{r.kind}}</span></span><span style="flex:1;font-weight:700">{{r.name}}</span><span style="flex:1.6;font-size:13px">{{r.addr}}</span><span style="flex:1.4;font-size:13px;color:#5B5648">{{r.note}}</span><span style="width:320px;display:flex;gap:6px"><sc-for list="{{r.acts}}" as="a" hint-placeholder-count="3"><button onClick="{{a.pick}}" aria-pressed="{{a.on}}" style="{{a.style}}">{{a.label}}</button></sc-for></span></div></sc-for>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><span style="font-size:13px;color:#5B5648">新規の店舗は「確認中」で登録します。</span><button onClick="{{imRun}}" style="margin-left:auto;min-height:44px;padding:0 22px;border:0;border-radius:999px;background:#C1442C;color:#FFF7EF;font-weight:700">この内容で取り込む</button></div></sc-if>
+    <sc-if value="{{imDone}}" hint-placeholder-val="{{ false }}"><div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:18px;font-weight:700;color:#13504A">{{imResult}}</div></sc-if>
+  </div></sc-if>
+
+  <sc-if value="{{isClaims}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;min-height:0;display:flex;gap:20px;padding:16px 32px;box-sizing:border-box">
+    <div style="width:400px;flex:none;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><sc-for list="{{clFilters}}" as="f" hint-placeholder-count="3"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button></sc-for></div>
+      <div style="flex:1;min-height:0;overflow:auto;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px"><sc-if value="{{clEmpty}}" hint-placeholder-val="{{ false }}"><div style="padding:40px;text-align:center;color:#5B5648">該当する申請はありません</div></sc-if><sc-for list="{{clList}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" style="{{c.style}}"><span style="display:flex;justify-content:space-between;width:100%"><span style="font-weight:700;font-size:15px">{{c.sento}}</span><span style="{{c.badge}}">{{c.stLabel}}</span></span><span style="font-size:12px;color:#5B5648">{{c.sub}}</span></button></sc-for></div>
+    </div>
+    <sc-if value="{{hasClaim}}" hint-placeholder-val="{{ false }}"><div style="flex:1;min-width:0;overflow:auto;display:flex;flex-direction:column;gap:12px">
+      <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:14px 18px;display:flex;flex-direction:column;gap:6px"><h2 style="margin:0;font-size:18px">{{cl.sento}} の申請</h2><sc-for list="{{clInfo}}" as="i" hint-placeholder-count="3"><div style="display:flex;gap:16px;border-top:1px solid #E1D5B8;padding-top:6px"><span style="width:140px;font-size:13px;color:#5B5648">{{i.k}}</span><span style="font-weight:700">{{i.v}}</span></div></sc-for></div>
+      <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:14px 18px;display:flex;gap:18px"><div style="width:150px;flex:none;border:1px dashed #CBB98F;border-radius:8px;background:#F7F1E6;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:#5B5648;padding:10px">本人確認資料<br>{{cl.doc}}<br>（見本）</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:8px"><h3 style="margin:0;font-size:15px">確認項目</h3><sc-for list="{{clChecks}}" as="k" hint-placeholder-count="3"><button onClick="{{k.toggle}}" aria-pressed="{{k.on}}" style="{{k.style}}">{{k.mark}} {{k.label}}</button></sc-for></div></div>
+      <sc-if value="{{clOpen}}" hint-placeholder-val="{{ false }}"><div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:14px 18px;display:flex;flex-direction:column;gap:8px"><label for="cl-why" style="font-size:13px;font-weight:700">差し戻しの理由（差し戻すときは必須）</label><input id="cl-why" type="text" value="{{clWhy}}" onChange="{{onWhy}}" style="min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;color:#221F1A;background:#FFFFFF"><div style="display:flex;gap:10px"><button onClick="{{approve}}" style="{{approveStyle}}">承認してアカウントを発行</button><button onClick="{{reject}}" style="min-height:44px;padding:0 16px;border:1px solid #E3B5A9;border-radius:8px;background:#FFFFFF;color:#8E2F1C;font-size:13px;font-weight:700">差し戻す</button></div></div></sc-if>
+      <sc-if value="{{clClosed}}" hint-placeholder-val="{{ false }}"><div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:18px;font-weight:700">{{clResult}}</div></sc-if>
+    </div></sc-if>
+  </div></sc-if>
+
+  <sc-if value="{{isMaster}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:16px 32px;box-sizing:border-box">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><sc-for list="{{msTabs}}" as="f" hint-placeholder-count="3"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button></sc-for></div>
+    <sc-if value="{{msCanAdd}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><label for="ms-new" style="font-size:13px;font-weight:700">新しい{{msName}}</label><input id="ms-new" type="text" value="{{msNew}}" onChange="{{onMsNew}}" style="width:320px;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;color:#221F1A;background:#FFFFFF"><button onClick="{{msAdd}}" style="min-height:44px;padding:0 22px;border:0;border-radius:999px;background:#C1442C;color:#FFF7EF;font-weight:700">追加</button></div></sc-if>
+    <div style="flex:1;min-height:0;overflow:auto;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px">
+      <div style="display:flex;padding:10px 20px;background:#EFE5D2;font-size:12px;font-weight:700;color:#5B5648"><span style="flex:1">名称</span><span style="width:200px">{{msUseHead}}</span><span style="width:260px;text-align:right">操作</span></div>
+      <sc-for list="{{msRows}}" as="r" hint-placeholder-count="3"><div style="display:flex;align-items:center;padding:8px 20px;border-top:1px solid #E1D5B8;min-height:56px"><span style="flex:1"><sc-if value="{{r.editing}}" hint-placeholder-val="{{ false }}"><input type="text" aria-label="{{r.aria}}" value="{{r.draft}}" onChange="{{r.onDraft}}" style="width:320px;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;color:#221F1A;background:#FFFFFF"></sc-if><sc-if value="{{r.viewing}}" hint-placeholder-val="{{ false }}"><span style="font-weight:700">{{r.name}}</span></sc-if></span><span style="width:200px;color:#5B5648">{{r.use}}</span><span style="width:260px;display:flex;justify-content:flex-end;gap:8px"><sc-if value="{{r.editing}}" hint-placeholder-val="{{ false }}"><button onClick="{{r.save}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">保存</button></sc-if><sc-if value="{{r.canRename}}" hint-placeholder-val="{{ false }}"><button onClick="{{r.rename}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">名称変更</button></sc-if><sc-if value="{{r.canDelete}}" hint-placeholder-val="{{ false }}"><button onClick="{{r.del}}" style="min-height:44px;padding:0 16px;border:1px solid #E3B5A9;border-radius:8px;background:#FFFFFF;color:#8E2F1C;font-size:13px;font-weight:700">削除</button></sc-if><sc-if value="{{r.isPref}}" hint-placeholder-val="{{ false }}"><button onClick="{{r.toggle}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">{{r.action}}</button></sc-if></span></div></sc-for>
+    </div>
+    <div style="font-size:12px;color:#5B5648">{{msNote}}</div>
+  </div></sc-if>
+
+  <sc-if value="{{isBillingSet}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;min-height:0;overflow:auto;padding:20px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;max-width:760px">
+    <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px;flex:none"><label for="launch" style="font-size:13px;font-weight:700">サービスの公開日</label><input id="launch" type="date" value="{{launch}}" onChange="{{onLaunch}}" style="width:220px;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:16px;color:#221F1A;background:#FFFFFF"><div style="line-height:1.8">無料期間：<b>{{freeUntil}}</b>まで（公開から1年間。契約も請求もありません）<br>有料の開始：<b>{{paidStart}}</b>から</div></div>
+    <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px;flex:none"><label for="price" style="font-size:13px;font-weight:700">2年目以降の月額（税込・円）</label><input id="price" type="number" min="0" value="{{price}}" onChange="{{onPrice}}" style="width:160px;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:16px;color:#221F1A;background:#FFFFFF"><div style="font-size:12px;color:#5B5648;line-height:1.7">基本は500円。変更は次の請求分から反映します。グループ割引の率は「グループ管理」で設定します。この画面は管理者（admin）だけが使えます。</div></div>
+    <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px;flex:none;border-style:dashed"><div style="font-size:13px;font-weight:700">モックアップ用：表示を確かめる年</div><div style="display:flex;gap:8px"><sc-for list="{{yearTabs}}" as="y" hint-placeholder-count="2"><button onClick="{{y.pick}}" aria-pressed="{{y.on}}" style="{{y.style}}">{{y.label}}</button></sc-for></div><div style="font-size:12px;color:#5B5648">実際のサービスでは日付で自動的に切り替わります。現在の表示：{{modeName}}</div></div>
+  </div></sc-if>
+
+  <sc-if value="{{isContracts}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:16px 32px;box-sizing:border-box">
+    <sc-if value="{{isFree}}" hint-placeholder-val="{{ true }}"><div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px;max-width:720px"><div style="font-weight:700;font-size:16px">1年目は無料のため、契約と請求はありません</div><div style="line-height:1.8">全店舗がすべての機能を無料で使えます。2年目からの料金は「料金設定」で決めます。</div></div></sc-if>
+    <sc-if value="{{isPaid}}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;gap:14px"><sc-for list="{{coStats}}" as="t" hint-placeholder-count="3"><div style="flex:1;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:12px 18px;display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#5B5648">{{t.k}}</span><span style="font-family:'Shippori Mincho',serif;font-size:24px;font-weight:700">{{t.v}}</span></div></sc-for></div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><sc-for list="{{coFilters}}" as="f" hint-placeholder-count="3"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button></sc-for><label for="co-q" style="margin-left:auto;font-size:13px;color:#5B5648">店舗名で検索</label><input id="co-q" type="text" value="{{coQ}}" onChange="{{onCoQ}}" style="width:220px;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;color:#221F1A;background:#FFFFFF"></div>
+    <div style="flex:1;min-height:0;overflow:auto;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px">
+      <div style="display:flex;padding:10px 20px;background:#EFE5D2;font-size:12px;font-weight:700;color:#5B5648"><span style="flex:1.1">銭湯</span><span style="flex:1.2">グループ</span><span style="width:100px">開始日</span><span style="width:100px">次回請求日</span><span style="width:120px">月額</span><span style="width:100px">契約</span><span style="width:110px">請求</span><span style="width:170px;text-align:right">操作</span></div>
+      <sc-for list="{{coRows}}" as="r" hint-placeholder-count="3"><div style="display:flex;align-items:center;padding:8px 20px;border-top:1px solid #E1D5B8;min-height:56px"><span style="flex:1.1;font-weight:700">{{r.name}}</span><span style="flex:1.2;font-size:13px;color:#5B5648">{{r.group}}</span><span style="width:100px;font-size:13px">{{r.start}}</span><span style="width:100px;font-size:13px">{{r.next}}</span><span style="width:120px">{{r.price}}</span><span style="width:100px"><span style="{{r.stStyle}}">{{r.st}}</span></span><span style="width:110px"><span style="{{r.payStyle}}">{{r.pay}}</span></span><span style="width:170px;display:flex;justify-content:flex-end;gap:8px"><sc-if value="{{r.failed}}" hint-placeholder-val="{{ false }}"><button onClick="{{r.retry}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">再請求</button></sc-if><sc-if value="{{r.leaving}}" hint-placeholder-val="{{ false }}"><button onClick="{{r.undoCancel}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">解約を取り消す</button></sc-if><sc-if value="{{r.canStop}}" hint-placeholder-val="{{ false }}"><button onClick="{{r.askStop}}" aria-label="{{r.stopAria}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">解約</button></sc-if><sc-if value="{{r.asking}}" hint-placeholder-val="{{ false }}"><button onClick="{{r.stop}}" style="min-height:44px;padding:0 12px;border:0;border-radius:8px;background:#8E2F1C;color:#FFF7EF;font-size:13px;font-weight:700">解約する</button><button onClick="{{r.keep}}" style="min-height:44px;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">やめる</button></sc-if><sc-if value="{{r.isNone}}" hint-placeholder-val="{{ false }}"><button onClick="{{r.add}}" aria-label="{{r.addAria}}" style="min-height:44px;padding:0 16px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">契約を登録</button></sc-if></span></div></sc-for>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label for="co-add" style="font-size:13px;font-weight:700">契約を登録する銭湯</label><select id="co-add" value="{{coPick}}" onChange="{{onCoPick}}" style="min-height:44px;min-width:240px;padding:0 10px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;background:#FFFFFF;color:#221F1A"><option value="">一覧にない銭湯から選ぶ</option><sc-for list="{{coAddable}}" as="o" hint-placeholder-count="3"><option value="{{o.name}}">{{o.label}}</option></sc-for></select><button onClick="{{coAdd}}" style="min-height:44px;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;background:#FFFFFF;color:#221F1A;font-size:13px;font-weight:700">登録</button></div>
+    <div style="font-size:12px;color:#5B5648">{{coCount}}件表示。月額{{price}}円（税込）。グループ所属の店舗は、グループ管理の割引率を適用します。</div>
+    </sc-if>
+  </div></sc-if>
+
+  <!-- updates -->
+  <sc-if value="{{isUpdates}}" hint-placeholder-val="{{ false }}">
+  <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding:20px 32px;box-sizing:border-box">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="font-weight:700">{{upSummary}}</span><label for="up-q" style="margin-left:auto;font-size:13px;color:#5B5648">店舗名で検索</label><input id="up-q" type="text" value="{{upQ}}" onChange="{{onUpQ}}" style="width:220px;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CBB98F;border-radius:8px;font-size:14px;background:#FFFFFF;color:#221F1A"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{upFilters}}" as="f" hint-placeholder-count="6"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button></sc-for></div>
+    <div style="flex:1;min-height:0;overflow:auto;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px">
+      <div style="display:flex;padding:10px 20px;background:#EFE5D2;font-size:12px;font-weight:700;color:#5B5648"><span style="width:110px">日時</span><span style="width:110px">銭湯</span><span style="width:80px">種別</span><span style="flex:1">内容</span><span style="width:120px">更新者</span><span style="width:290px">状態・操作</span></div>
+      <sc-if value="{{upEmpty}}" hint-placeholder-val="{{ false }}"><div style="padding:40px;text-align:center;color:#5B5648">該当する更新はありません</div></sc-if>
+      <sc-for list="{{upRows}}" as="r" hint-placeholder-count="8">
+        <div style="display:flex;align-items:center;padding:8px 20px;border-top:1px solid #E1D5B8;min-height:56px"><span style="width:110px;font-size:13px;color:#5B5648">{{r.at}}</span><span style="width:110px;font-weight:700">{{r.sento}}</span><span style="width:80px;font-size:13px">{{r.kind}}</span><span style="flex:1;min-width:0"><sc-if value="{{r.needCheck}}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-right:8px;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;background:#F6E9D3;color:#7A4E0E">要確認</span></sc-if>{{r.text}}</span><span style="width:120px;font-size:13px;color:#5B5648">{{r.by}}</span><span style="width:290px;display:flex;align-items:center;justify-content:flex-end;gap:6px"><span style="{{r.stStyle}};margin-right:auto">{{r.stLabel}}</span><sc-if value="{{r.needCheck}}" hint-placeholder-val="{{ false }}"><button onClick="{{r.confirm}}" aria-label="{{r.okAria}}" style="min-height:44px;padding:0 12px;border-radius:999px;border:1px solid #CBB98F;background:#FFFFFF;font-size:12px;font-weight:700">確認した</button></sc-if><sc-if value="{{r.canUndo}}" hint-placeholder-val="{{ false }}"><button onClick="{{r.revert}}" aria-label="{{r.undoAria}}" style="min-height:44px;padding:0 12px;border-radius:999px;border:1px solid #E3B5A9;background:#FFFFFF;color:#8E2F1C;font-size:12px;font-weight:700">元に戻す</button></sc-if></span></div>
+      </sc-for>
+    </div>
+    <div style="font-size:12px;color:#5B5648">{{upCount}}件表示。変更はすぐに公開されます。おかしい内容は「元に戻す」で取り消せます。</div>
+  </div>
+  </sc-if>
+
+</div>
+
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div role="status" style="position:absolute;left:50%;bottom:28px;transform:translateX(-50%);background:#221F1A;color:#FFF7EF;padding:14px 24px;border-radius:999px;font-weight:700;box-shadow:0 8px 24px rgba(34,31,26,.3)">{{toast}}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = {
+    view: 'stores', billing: { paid: false, price: 500, launch: '2026-12-01' }, sel: 'g1', toast: '', pick: '', filter: 'all', stFilter: 'all', query: '', catFilter: 'all', upKind: 'all', upQ: '', editIdx: -1, ed: {}, edTab: 'basic', facTab: 'bath', umeV: null,
+    sel2: [], prefF: 'all', srcF: 'all', csv: '', csvN: 0, evQ: '', issued: {},
+    imSource: '都道府県オープンデータ', imRows: null, imResult: '',
+    clFilter: 'open', clSel: 1, clWhy: '',
+    claims: [
+      { id: 1, sento: '富士見湯', name: '佐藤 花子', phone: '045-000-XXXX', match: '登録の電話番号と一致', doc: '公衆浴場営業許可証', at: '12/18 15:10', role: '経営者', state: 'open', checks: [] },
+      { id: 2, sento: '神田湯', name: '鈴木 一郎', phone: '090-0000-XXXX', match: '登録の電話番号と不一致', doc: '運転免許証', at: '12/17 11:45', role: '店長', state: 'open', checks: [] },
+      { id: 3, sento: 'さくら湯', name: '高橋 次郎', phone: '045-000-XXXX', match: '登録の電話番号と一致', doc: '公衆浴場営業許可証', at: '12/10 09:20', role: '経営者', state: 'approved', checks: [0, 1, 2] }
+    ],
+    msTab: 'pref', msNew: '', msEdit: '', msDraft: '', livePrefs: ['神奈川県'],
+    masters: { union: [['神奈川県公衆浴場組合', 5], ['大阪府公衆浴場組合', 2], ['京都府公衆浴場組合', 1]], bath: [['電気風呂', 4], ['ジェットバス', 6], ['薬湯', 3], ['炭酸泉', 0], ['露天風呂', 3]], pay: [['PayPay', 5], ['Suica', 4], ['PASMO', 2], ['楽天ペイ', 0], ['d払い', 0], ['au PAY', 0]] },
+    coFilter: 'all', coQ: '',
+    contracts: [
+      { name: '梅の湯', key: 'umenoyu', start: '2026-10-05', next: '2027-01-05', st: 'active', pay: 'paid' }, { name: '松の湯', key: 'matsunoyu', start: '2026-10-05', next: '2027-01-05', st: 'active', pay: 'paid' }, { name: '竹の湯', key: 'takenoyu', start: '2026-11-05', next: '2027-01-05', st: 'none', pay: 'paid' },
+      { name: '神田湯', start: '2026-12-15', next: '2027-01-15', st: 'active', pay: 'paid' }, { name: 'さくら湯', start: '2026-11-20', next: '2026-12-20', st: 'active', pay: 'failed' }, { name: '東の湯', start: '2026-09-01', next: '2027-01-01', st: 'leaving', pay: 'paid' },
+      { name: '湯楽 駅前店', start: '2026-10-01', next: '2027-01-01', st: 'active', pay: 'paid' }, { name: '湯楽 本店', start: '2026-10-01', next: '2027-01-01', st: 'active', pay: 'paid' }, { name: '湯楽 川沿い店', start: '2026-10-01', next: '2027-01-01', st: 'active', pay: 'paid' }, { name: '湯楽 公園前店', start: '2026-10-01', next: '2027-01-01', st: 'active', pay: 'paid' }, { name: '湯楽 西店', start: '2026-10-01', next: '2027-01-01', st: 'active', pay: 'paid' }, { name: '湯楽 東店', start: '2026-10-01', next: '2027-01-01', st: 'active', pay: 'paid' }
+    ],
+    updates: [
+      { at: '12/18 16:20', sento: '梅の湯', kind: 'お知らせ', by: 'オーナー', text: '「年末年始の営業時間」を追加', state: 'done' },
+      { at: '12/18 14:05', sento: 'さくら湯', kind: '営業時間', by: 'オーナー', text: '日曜 14:00〜24:00 → 13:00〜24:00', state: 'done', undo: {} },
+      { at: '12/18 11:32', sento: '扇湯', kind: '料金', by: 'オーナー', text: '大人料金 500円 → 520円', state: 'done', undo: {} },
+      { at: '12/18 10:25', sento: '湯楽の里 横浜', kind: '基本情報', by: 'オーナー', text: '区分：銭湯 → スーパー銭湯', state: 'done', check: true, undo: { cat: 'sento' } },
+      { at: '12/18 09:10', sento: '港湯', kind: '基本情報', by: 'データ取り込み', text: '住所：日本大通1番地 → 日本大通1-1', state: 'done', check: true, undo: {} },
+      { at: '12/17 20:48', sento: '梅の湯', kind: 'イベント', by: 'オーナー', text: '「冬至の柚子湯」を登録（12/22）', state: 'done' },
+      { at: '12/17 18:15', sento: '大黒湯', kind: '写真', by: 'オーナー', text: '写真を2枚追加（浴室・外観）', state: 'done' },
+      { at: '12/17 15:40', sento: '富士見湯', kind: '設備', by: 'オーナー', text: 'サウナ（高温）：なし → あり', state: 'done', undo: {} },
+      { at: '12/17 10:02', sento: '大黒湯', kind: '基本情報', by: 'オーナー', text: '電話番号：06-6000-XXXX → 06-0000-XXXX', state: 'reverted' },
+      { at: '12/16 19:30', sento: 'みどり湯', kind: 'イベント', by: '運営', text: '「アウフグース体験会」を非公開にしました', state: 'done' },
+      { at: '12/16 13:22', sento: '昭和湯', kind: '設備', by: 'オーナー', text: '駐車場：なし → 6台（無料）', state: 'done', undo: {} },
+      { at: '12/15 17:00', sento: '神田湯', kind: '契約', by: '運営', text: '簡易HPの利用を開始', state: 'done' },
+      { at: '12/15 12:45', sento: '梅の湯', kind: '設備', by: 'オーナー', text: '水風呂の水温：18℃ → 17℃', state: 'done', undo: {} },
+      { at: '12/14 21:10', sento: 'たから湯', kind: '基本情報', by: '運営', text: 'ステータス：公開 → 閉店', state: 'done' },
+      { at: '12/14 09:30', sento: '扇湯', kind: 'イベント', by: 'オーナー', text: '「湯上がり落語会」を中止にしました', state: 'done' }
+    ],
+    stores: [
+      { name: '湯楽の里 横浜', pref: '神奈川県', op: '民営', cat: 'super', status: 'published', source: '現地取材', date: '2026-12-11' },
+      { name: '天空の湯', pref: '大阪府', op: '民営', cat: 'super', status: 'pending', source: '組合サイト', date: '2026-12-14' },
+      { name: '梅の湯', confirmed: true, addr: '神奈川県横浜市中区日ノ出町3-12-8', tel: '045-231-XXXX', union: '神奈川県公衆浴場組合', pref: '神奈川県', op: '民営', status: 'published', source: '都道府県オープンデータ', date: '2026-12-12' },
+      { name: 'さくら湯', pref: '神奈川県', op: '民営', status: 'published', source: '組合サイト', date: '2026-12-05' },
+      { name: '大黒湯', pref: '大阪府', op: '民営', status: 'pending', source: '現地取材', date: '2026-12-10' },
+      { name: '富士見湯', pref: '神奈川県', op: '民営', status: 'published', source: '都道府県オープンデータ', date: '2026-11-28' },
+      { name: 'たから湯', pref: '神奈川県', op: '民営', status: 'closed', source: '組合サイト', date: '2026-10-14' },
+      { name: '昭和湯', pref: '大阪府', op: '民営', status: 'published', source: '現地取材', date: '2026-12-01' },
+      { name: '神田湯', pref: '神奈川県', op: '民営', status: 'pending', source: '都道府県オープンデータ', date: '2026-12-15' },
+      { name: 'みどり湯', pref: '京都府', op: '公営', status: 'published', source: '組合サイト', date: '2026-11-19' },
+      { name: '扇湯', pref: '神奈川県', op: '民営', status: 'published', source: '現地取材', date: '2026-12-09' },
+      { name: '港湯', pref: '神奈川県', op: '民営', status: 'closed', source: '組合サイト', date: '2026-09-30' },
+      { name: '松の湯', key: 'matsunoyu', pref: '神奈川県', op: '民営', status: 'published', source: 'AI収集', date: '2026-12-02', addr: '神奈川県横浜市南区浦舟町1-0-0', tel: '045-000-XXXX' },
+      { name: '竹の湯', key: 'takenoyu', pref: '神奈川県', op: '民営', status: 'published', source: 'AI収集', date: '2026-12-02', addr: '神奈川県横浜市西区藤棚町2-0-0', tel: '045-111-XXXX' },
+      { name: '湯楽 駅前店', confirmed: true, pref: '神奈川県', op: '民営', status: 'published', source: '組合サイト', date: '2026-11-20' },
+      { name: '湯楽 川沿い店', confirmed: true, pref: '神奈川県', op: '民営', status: 'published', source: '組合サイト', date: '2026-11-20' },
+      { name: '湯楽 公園前店', confirmed: true, pref: '神奈川県', op: '民営', status: 'published', source: '組合サイト', date: '2026-11-20' },
+      { name: '湯楽 本店', confirmed: true, pref: '神奈川県', op: '民営', status: 'published', source: '組合サイト', date: '2026-11-20' },
+      { name: '湯楽 西店', confirmed: true, pref: '神奈川県', op: '民営', status: 'published', source: '組合サイト', date: '2026-11-20' },
+      { name: '湯楽 東店', confirmed: true, pref: '神奈川県', op: '民営', status: 'published', source: '組合サイト', date: '2026-11-20' },
+      { name: '東の湯', confirmed: true, pref: '神奈川県', op: '民営', status: 'published', source: '組合サイト', date: '2026-11-20' },
+      { name: '福の湯', pref: '大阪府', op: '民営', status: 'published', source: '都道府県オープンデータ', date: '2026-11-10' },
+      { name: '寿湯', pref: '京都府', op: '民営', status: 'published', source: '都道府県オープンデータ', date: '2026-11-10' },
+      { name: '亀の湯', pref: '神奈川県', op: '民営', status: 'published', source: '都道府県オープンデータ', date: '2026-11-10' }
+    ],
+    groups: [
+      { id: 'g1', name: '梅の湯興産グループ', bill: '梅の湯興産 経理担当', stores: ['梅の湯', '松の湯', '竹の湯'] },
+      { id: 'g2', name: '湯楽社', bill: '湯楽社 総務部', stores: ['湯楽 駅前店', '湯楽 川沿い店', '湯楽 公園前店', '湯楽 本店', '湯楽 西店', '湯楽 東店'] },
+      { id: 'g3', name: '東の湯商事', bill: '東の湯 代表', stores: ['東の湯'] }
+    ],
+    free: [{ id: 'f1', name: '福の湯', area: '大阪府' }, { id: 'f2', name: '寿湯', area: '京都府' }, { id: 'f3', name: '亀の湯', area: '神奈川県' }],
+    tiers: [{ min: 2, max: 4, pct: 10 }, { min: 5, max: 9, pct: 15 }, { min: 10, max: 99, pct: 20 }],
+    events: [
+      { id: 2, date: '12/12', title: 'ととのい朝活', sento: 'さくら湯', pref: '神奈川県', cat: 'sauna', status: 'published' },
+      { id: 4, date: '12/19〜12/20', title: '銭湯マルシェ', sento: '大黒湯', pref: '大阪府', cat: 'special', status: 'published' },
+      { id: 5, date: '12/20', title: '湯上がり落語会', sento: '扇湯', pref: '神奈川県', cat: 'special', status: 'cancelled' },
+      { id: 7, date: '12/22', title: '冬至の柚子湯', sento: '大黒湯', pref: '大阪府', cat: 'season', status: 'published' },
+      { id: 8, date: '12/23', title: 'アウフグース体験会', sento: 'みどり湯', pref: '京都府', cat: 'sauna', status: 'hidden' }
+    ]
+  };
+  flash(msg) { this.setState({ toast: msg }); setTimeout(() => this.setState({ toast: '' }), 2200); }
+  schema() {
+    const N = key => ({ key, kind: 'num', unit: '円' });
+    const T = (key, label, kind, extra) => Object.assign({ key, label, kind }, extra || {});
+    const sauna = (title, p, range) => ({ title, gendered: true, note: range, rows: [
+      T(p, '有無', 'toggle'), T(p + '_t', '設定温度', 'num', { unit: '℃' }), T(p + '_c', '定員', 'num', { unit: '人' }), T(p + '_p', '追加料金', 'num', { unit: '円' }) ] });
+    return {
+      basic: [
+        { title: '基本', rows: [T('name', '店舗名', 'text'), T('category', '区分', 'choice', { opts: ['銭湯', 'スーパー銭湯'] }), T('addr', '住所', 'text'), T('tel', '電話番号', 'text'), T('intro', '紹介文', 'text')] },
+        { title: '料金', heads: ['平日', '土日祝', '特定（シーズン）'], rows: [
+          { label: '大人料金', cols: [N('wd_a'), N('we_a'), N('ss_a')] }, { label: '中人（小学生）料金', cols: [N('wd_m'), N('we_m'), N('ss_m')] }, { label: '小人（未就学児）料金', cols: [N('wd_k'), N('we_k'), N('ss_k')] },
+          { label: 'シーズン名', cols: [null, null, { key: 'ss_name', kind: 'text', ph: '例：冬至ゆず湯' }] }, { label: '適用期間・日', cols: [null, null, { key: 'ss_range', kind: 'text', ph: '例：12/22、12/29〜1/3' }] }] },
+        { title: '営業時間（男湯・女湯共通／すぐ反映）', gendered: false, rows: [T('hdmode', '入力のしかた', 'choice', { opts: ['平日・土日祝でまとめる', '曜日ごとに設定'] }), T('hwd', '平日', 'text', { ph: '例：15:00〜24:00', when: v => v.hdmode !== '曜日ごとに設定' }), T('hwe', '土日祝', 'text', { ph: '例：14:00〜24:00', when: v => v.hdmode !== '曜日ごとに設定' }), T('hd0', '月曜日', 'text', { ph: '例：15:00〜24:00（休みの日は「休み」）', when: v => v.hdmode === '曜日ごとに設定' }), T('hd1', '火曜日', 'text', { ph: '例：15:00〜24:00（休みの日は「休み」）', when: v => v.hdmode === '曜日ごとに設定' }), T('hd2', '水曜日', 'text', { ph: '例：15:00〜24:00（休みの日は「休み」）', when: v => v.hdmode === '曜日ごとに設定' }), T('hd3', '木曜日', 'text', { ph: '例：15:00〜24:00（休みの日は「休み」）', when: v => v.hdmode === '曜日ごとに設定' }), T('hd4', '金曜日', 'text', { ph: '例：15:00〜24:00（休みの日は「休み」）', when: v => v.hdmode === '曜日ごとに設定' }), T('hd5', '土曜日', 'text', { ph: '例：15:00〜24:00（休みの日は「休み」）', when: v => v.hdmode === '曜日ごとに設定' }), T('hd6', '日曜日', 'text', { ph: '例：15:00〜24:00（休みの日は「休み」）', when: v => v.hdmode === '曜日ごとに設定' }),  T('hmode', '祝日の扱い', 'choice', { opts: ['曜日どおり', '休み', '時間を指定'] }), T('htime', '祝日の営業時間', 'text', { ph: '例：14:00〜22:00', when: v => v.hmode === '時間を指定' })] },
+        { title: '定休日', rows: [T('closed', '定休日', 'text', { ph: '例：月曜日' })] }
+      ],
+      bath: [{ title: '浴槽', rows: [T('tags', '浴槽タグ', 'chips', { opts: ['電気風呂', 'ジェットバス', '薬湯', '炭酸泉', '露天風呂'] }), T('onsen', '天然温泉', 'toggle', { onText: 'はい', offText: 'いいえ' }), T('onsenName', '源泉名・泉質', 'text', { ph: '天然温泉の場合のみ' })] }],
+      sauna: [sauna('高温サウナ', 'hot', '目安：80〜100℃のドライサウナ'), sauna('低温サウナ', 'low', '目安：50〜70℃'), sauna('ミストサウナ', 'mist', '目安：40〜50℃のスチーム（ミスト）'),
+        { title: 'ロウリュ', rows: [T('loyly', 'ロウリュ実施', 'toggle'), T('loylyAt', '実施曜日・時間帯', 'text', { ph: '例：土日 15時〜' })] }],
+      cold: [{ title: '水風呂', gendered: true, rows: [T('cold', '有無', 'toggle'), T('cold_t', '水温目安', 'num', { unit: '℃' })] }, { title: '水源', rows: [T('source', '水源', 'choice', { opts: ['天然地下水', 'チラー（人工冷却）'] })] }],
+      rest: [{ title: '休憩・館内設備', rows: [T('rest', '休憩スペース', 'toggle'), T('restType', '形式', 'text', { ph: '座敷／イス席 など' }), T('chair', 'ととのいイス設置数', 'num', { unit: '脚' }), T('food', '食事処・軽食', 'toggle'), T('vend', '自販機・ドリンクバー', 'toggle'), T('massage', 'マッサージ機', 'toggle'), T('tv', 'テレビ・漫画コーナー', 'toggle'), T('laundry', 'コインランドリー', 'toggle')] }, { title: 'その他設備', note: '上の項目にない設備を2つまで入力できます。無料の場合は金額に0を入力します。', rows: [T('other1', 'その他設備①の名称', 'text', { ph: '例：岩盤浴' }), T('other1_p', 'その他設備①の金額', 'num', { unit: '円' }), T('other2', 'その他設備②の名称', 'text', { ph: '例：貸切風呂' }), T('other2_p', 'その他設備②の金額', 'num', { unit: '円' })] }],
+      service: [{ title: 'サロン・サービス（有料）', note: '料金は「○○円〜」の目安を入力します。', rows: [T('svcCut', 'カットサロン', 'tn', { unit: '円〜' }), T('svcNail', '爪切りサロン', 'tn', { unit: '円〜' }), T('svcMassage', 'マッサージ', 'tn', { unit: '円〜' })] }],
+      parking: [{ title: '駐車場・アクセス', rows: [T('pk_has', '駐車場', 'toggle'), T('pk_n', '駐車台数', 'num', { unit: '台' }), T('pk_fee', '駐車料金', 'text', { ph: '無料／有料（金額）' }), T('roof', '屋根の有無', 'choice', { opts: ['屋根あり', '屋根なし', '一部あり'] }), T('bike', '駐輪場', 'toggle'), T('station', '最寄り駅・バス停', 'text'), T('walk', '駅からの徒歩', 'num', { unit: '分' })] }],
+      rental: [{ title: 'レンタル・アメニティ', rows: [T('towel', 'タオルレンタル', 'toggle'), T('towelFee', 'レンタル料金', 'num', { unit: '円' }), T('shampoo', 'シャンプー・ボディソープ', 'toggle', { onText: '備え付け', offText: 'なし' }), T('dryer', 'ドライヤー', 'choice', { opts: ['無料', '有料', 'なし'] }), T('locker', 'ロッカーの方式', 'text'), T('baby', 'ベビーベッド・子供用設備', 'toggle')] }],
+      access: [{ title: 'バリアフリー・利用方針', rows: [T('wheel', '車椅子対応', 'toggle'), T('wheelNote', '段差などの注記', 'text'), T('stroller', 'ベビーカー入店', 'toggle', { onText: '可', offText: '不可' }), T('tattoo', '入れ墨・タトゥー', 'choice', { opts: ['可', '不可', '要相談'] }), T('foreign', '外国人観光客対応', 'toggle')] }],
+      pay: [{ title: '決済・クーポン', rows: [T('card', 'クレジットカード', 'toggle'), T('pay', '電子マネー・QR決済', 'chips', { opts: ['PayPay', 'Suica', 'PASMO', '楽天ペイ', 'd払い', 'au PAY'] }), T('ticket', '回数券・前売券', 'toggle'), T('discount', '割引制度', 'text', { ph: '例：ふれあい入浴デー' })] }]
+    };
+  }
+  defaults() {
+    return { name: '梅の湯', intro: '日ノ出町の住宅街で続く町の銭湯です。サウナと露天風呂をお楽しみください。', category: '銭湯', addr: '神奈川県横浜市中区日ノ出町3-12-8', tel: '045-231-XXXX', wd_a: '520', wd_m: '200', wd_k: '80', we_a: '550', we_m: '220', we_k: '90', ss_a: '600', ss_m: '250', ss_k: '100', ss_name: '冬至ゆず湯・年末年始', ss_range: '12/22、12/29〜1/3',
+      hwd: '15:00〜24:00', hwe: '14:00〜24:00', hmode: '曜日どおり', htime: '', hdmode: '平日・土日祝でまとめる', hd0: '休み', hd1: '15:00〜24:00', hd2: '15:00〜24:00', hd3: '15:00〜24:00', hd4: '15:00〜24:00', hd5: '14:00〜24:00', hd6: '14:00〜24:00', closed: '月曜日',
+      tags: ['電気風呂', 'ジェットバス', '薬湯', '露天風呂'], onsen: false, onsenName: '',
+      hot_m: true, hot_f: true, hot_t_m: '90', hot_t_f: '90', hot_c_m: '8', hot_c_f: '8', hot_p_m: '300', hot_p_f: '300',
+      low_m: true, low_f: false, low_t_m: '60', low_t_f: '', low_c_m: '6', low_c_f: '', low_p_m: '0', low_p_f: '',
+      mist_m: false, mist_f: true, mist_t_m: '', mist_t_f: '45', mist_c_m: '', mist_c_f: '5', mist_p_m: '', mist_p_f: '0',
+      loyly: true, loylyAt: '土日 15時〜',
+      cold_m: true, cold_f: true, cold_t_m: '17', cold_t_f: '17', source: '天然地下水',
+      svcCut: true, svcCut_p: '1500', svcNail: false, svcNail_p: '500', svcMassage: true, svcMassage_p: '3000',
+      rest: true, restType: '座敷', chair: '6', food: false, vend: true, massage: false, tv: true, laundry: false, tempClosed: [], other1: '岩盤浴', other1_p: '500', other2: '貸切風呂', other2_p: '1500',
+      pk_has: true, pk_n: '12', pk_fee: '無料', roof: '一部あり', bike: true, station: '日ノ出町駅', walk: '5',
+      towel: true, towelFee: '100', shampoo: true, dryer: '無料', locker: '100円リターン式', baby: true,
+      wheel: false, wheelNote: '入口に段差あり', stroller: true, tattoo: '要相談', foreign: false,
+      photos: [{ id: 1, name: '外観', c: '#D9C3A5' }, { id: 2, name: '浴室', c: '#B9D3CE' }, { id: 3, name: 'サウナ室', c: '#E3B5A9' }], card: true, pay: ['PayPay', 'Suica'], ticket: true, discount: 'ふれあい入浴デー（毎月26日）' };
+  }
+  fieldMeta() {
+    const m = {}, sch = this.schema();
+    Object.keys(sch).forEach(tab => sch[tab].forEach(sec => {
+      const kind = tab !== 'basic' ? '設備' : sec.title === '基本' ? '基本情報' : sec.title === '料金' ? '料金' : '営業時間';
+      const prefix = tab === 'sauna' && sec.gendered ? sec.title + ' ' : '';
+      sec.rows.forEach(r => {
+        if (r.cols) r.cols.forEach((c, i) => { if (c) m[c.key] = { label: r.label + '（' + sec.heads[i] + '）', kind, unit: c.unit || '' }; });
+        else if (sec.gendered) [['_m', '男湯'], ['_f', '女湯']].forEach(g => { m[r.key + g[0]] = { label: prefix + r.label + '（' + g[1] + '）', kind, unit: r.unit || '' }; });
+        else { m[r.key] = { label: r.label, kind, unit: r.unit || '' }; if (r.kind === 'tn') m[r.key + '_p'] = { label: r.label + 'の料金', kind, unit: r.unit || '' }; }
+      });
+    }));
+    return m;
+  }
+  blankV() {
+    const d = this.defaults(), o = {};
+    Object.keys(d).forEach(k => { o[k] = Array.isArray(d[k]) ? [] : typeof d[k] === 'boolean' ? false : ''; });
+    return { ...o, hdmode: d.hdmode, hmode: d.hmode };
+  }
+  isUme(x) { return !!x && (x.umeno || x.name === '梅の湯'); }
+  linked(x) { return !!x && !!x.key && (this.state.otherV || {})[x.key]; }
+  storeV(x) { if (this.isUme(x)) return this.state.umeV || this.defaults(); const o = this.linked(x); if (o) { const { news, events, ...v } = o; return v; } return x.v || this.blankV(); }
+  storeNews(x) { if (!this.isUme(x)) return this.linked(x) ? this.linked(x).news : (x.news || []); return ((this.state.umeV || {}).news || [{ date: '2026-12-10', text: '12/30（水）は設備点検のため15時開店になります。' }, { date: '2026-11-24', text: '露天風呂を改修しました。ぜひご利用ください。' }]); }
+  componentDidMount() { this.wireFac(); }
+  wireFac() {
+    if (this._w) return; this._w = true;
+    const apply = d => {
+      const { allEvents, others, show, billing, subscribe, plan, ...v } = d;
+      if (plan && plan.n !== this._plan) { this._plan = plan.n; setTimeout(() => this.setContract(c => c.key === plan.key, plan.st), 0); }
+      if (subscribe && subscribe.n !== this._sub) { this._sub = subscribe.n; setTimeout(() => this.setContract(c => c.key === subscribe.key, 'active'), 0); }
+      if (others) this.setState({ otherV: others, ...this.renamed(this.state.stores.map(x => {
+        const o = x.key && others[x.key]; if (!o) return x;
+        return { ...x, confirmed: o.confirmed !== false, name: o.name, addr: o.addr, tel: o.tel, cat: o.category === 'スーパー銭湯' ? 'super' : 'sento' };
+      })) });
+      if (allEvents) this.setState({ ownerEvents: allEvents });
+      if (!Object.keys(v).length) return;
+      this.setState({ umeV: { ...(this.state.umeV || this.defaults()), ...v }, ...this.renamed(this.state.stores.map(x => {
+      if (!x.umeno && x.name !== '梅の湯') return x;
+      const p = { ...x, umeno: true };
+      ['name', 'addr', 'tel'].forEach(k => { if (v[k] !== undefined) p[k] = v[k]; });
+      if (v.category !== undefined) p.cat = v.category === 'スーパー銭湯' ? 'super' : 'sento';
+      return p;
+    })) });
+    };
+    window.addEventListener('message', e => { const d = e.data || {}; if (d.type === 'fac' && d.v) apply(d.v); });
+    try { const bc = new BroadcastChannel('sento-fac'); bc.onmessage = e => { if (e.data) apply(e.data); }; } catch (x) {}
+    window.addEventListener('message', e => { const d = e.data || {}; if (d.type === 'log' && d.items) this.mergeOwner(d.items); });
+    try { const bc = new BroadcastChannel('sento-log'); bc.onmessage = e => { if (e.data) this.mergeOwner(e.data); }; } catch (x) {}
+  }
+  // オーナー画面の変更を更新情報に取り込む（同じ項目の続けての変更は1行にまとめる）
+  mergeOwner(items) {
+    const cur = this.state.updates;
+    const kept = cur.filter(u => !u.oid || u.state !== 'done' || items.some(i => i.oid === u.oid)).map(u => {
+      const i = u.oid && items.find(x => x.oid === u.oid);
+      return i && u.state === 'done' && i.text !== u.text ? { ...u, text: i.text, check: i.check } : u;
+    });
+    const added = items.filter(i => !cur.some(u => u.oid === i.oid)).map(i => ({ at: '12/18 18:00', by: 'オーナー', state: 'done', oid: i.oid, sento: i.sento, kind: i.kind, text: i.text, check: i.check, ownerKey: i.key, store: i.store, before: i.before, undo: i.key ? {} : null }));
+    const next = [...added, ...kept];
+    if (JSON.stringify(next) !== JSON.stringify(cur)) this.setState({ updates: next });
+  }
+  publishFac(v) {
+    try { window.parent.postMessage({ type: 'fac', v }, '*'); } catch (x) {}
+    try { localStorage.setItem('sento-fac', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('sento-fac') || '{}'), v))); } catch (x) {}
+    try { const bc = new BroadcastChannel('sento-fac'); bc.postMessage(v); bc.close(); } catch (x) {}
+    this.sendOwner(v);
+  }
+  sendOwner(v) {
+    try { window.parent.postMessage({ type: 'opsPatch', v }, '*'); } catch (x) {}
+    try { const bc = new BroadcastChannel('sento-ops'); bc.postMessage(v); bc.close(); } catch (x) {}
+  }
+  openEdit(i) { const x = this.state.stores[i]; const v = JSON.parse(JSON.stringify(this.storeV(x))); this.setState({ view: 'edit', edTab: 'basic', editIdx: i, ed: { addr: '', tel: '', union: '', cat: 'sento', ...x, v, v0: JSON.parse(JSON.stringify(v)), news: this.storeNews(x) } }); }
+  saveEdit() {
+    const s = this.state, old = s.stores[s.editIdx], d = { ...s.ed, name: (s.ed.name || '').trim() };
+    if (d.v && [1, 2].some(n => String(d.v['other' + n + '_p'] || '') !== '' && !String(d.v['other' + n] || '').trim())) { this.flash('その他設備の名称を入力してください'); return; }
+    const v = d.v, v0 = d.v0, meta = this.fieldMeta(), groups = {}, patchV = {}; delete d.v; delete d.v0;
+    const fmt = (x, u) => x === true ? 'あり' : x === false ? 'なし' : Array.isArray(x) ? (x.join('、') || 'なし') : (x === '' || x == null) ? '（なし）' : x + u;
+    const group = k => groups[k] || (groups[k] = { text: [], vundo: {} });
+    Object.keys(v).forEach(k => {
+      if (['name', 'category', 'addr', 'tel'].indexOf(k) >= 0 || JSON.stringify(v[k]) === JSON.stringify(v0[k])) return;
+      patchV[k] = v[k];
+      if (k === 'photos') { group('写真').text.push('写真を変更（' + (v0[k] || []).length + '枚 → ' + v[k].length + '枚）'); return; }
+      const days = x => (x || []).map(d => Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10))).join('、') || 'なし';
+      const f = meta[k] || (k === 'tempClosed' ? { label: '臨時休業日', kind: '営業時間', unit: '' } : { label: k, kind: '設備', unit: '' }), g = group(f.kind);
+      g.text.push(f.label + '：' + (k === 'tempClosed' ? days(v0[k]) + ' → ' + days(v[k]) : fmt(v0[k], f.unit) + ' → ' + fmt(v[k], f.unit)));
+      g.vundo[k] = v0[k] === undefined ? '' : v0[k];
+    });
+    const newsOld = this.storeNews(old);
+    d.news.forEach((n, i) => { if (newsOld[i] && !!newsOld[i].hidden !== !!n.hidden) group('お知らせ').text.push('「' + n.text + '」を' + (n.hidden ? '非公開にしました' : '公開に戻しました')); });
+    if (!this.isUme(old) && !old.key) d.v = v;
+    if (groups['お知らせ']) patchV.news = d.news;
+    if (!d.name) { this.flash('店舗名を入力してください'); return; }
+    const catName = c => c === 'super' ? 'スーパー銭湯' : '銭湯', stName = { published: '公開', pending: '確認中', closed: '閉店' };
+    const ch = [];
+    if ((old.cat || 'sento') !== d.cat) ch.push('区分：' + catName(old.cat) + ' → ' + catName(d.cat));
+    if (old.status !== d.status) ch.push('ステータス：' + stName[old.status] + ' → ' + stName[d.status]);
+    [['name', '店舗名'], ['op', '運営主体'], ['addr', '住所'], ['tel', '電話番号'], ['source', 'データソース'], ['date', '最終確認日'], ['union', '所属組合']].forEach(f => { if ((old[f[0]] || '') !== (d[f[0]] || '')) ch.push(f[1] + '：' + (old[f[0]] || '（なし）') + ' → ' + (d[f[0]] || '（なし）')); });
+    if (!ch.length && !Object.keys(groups).length) { this.flash('変更はありません'); return; }
+    const ume = old.umeno || old.name === '梅の湯';
+    const undo = {}; ['name', 'cat', 'status', 'op', 'addr', 'tel', 'source', 'date', 'union'].forEach(k => { const before = k === 'cat' ? (old.cat || 'sento') : (old[k] || ''); if (before !== (d[k] || '')) undo[k] = before; });
+    if (ume) d.umeno = true;
+    this.setState({ view: 'stores', ...this.renamed(s.stores.map((x, i) => i === s.editIdx ? d : x)), updates: [...(ch.length ? [{ at: '12/18 18:00', sento: d.name, kind: '基本情報', by: '運営', text: ch.join('、'), state: 'done', undo }] : []), ...Object.keys(groups).map(k => ({ at: '12/18 18:00', sento: d.name, kind: k, by: '運営', text: groups[k].text.join('、'), state: 'done', undo: Object.keys(groups[k].vundo).length ? {} : null, vundo: groups[k].vundo })), ...s.updates] });
+    if (ume) this.publishFac({ ...patchV, shut: d.status === 'closed', name: d.name, addr: d.addr, tel: d.tel, category: catName(d.cat) });
+    if (old.key) this.sendOwner({ __store: old.key, ...patchV, shut: d.status === 'closed', name: d.name, addr: d.addr, tel: d.tel, category: catName(d.cat) });
+    this.flash(d.name + 'を保存しました');
+  }
+  bulk(status) {
+    const s = this.state, name = { published: '公開', pending: '確認中', closed: '閉店' };
+    const targets = s.stores.filter(x => s.sel2.indexOf(x.name) >= 0 && x.status !== status);
+    if (!targets.length) { this.flash(s.sel2.length ? 'すべて変更済みです' : '店舗を選んでください'); return; }
+    const logs = targets.map(x => ({ at: '12/18 18:00', sento: x.name, kind: '基本情報', by: '運営', text: 'ステータス：' + name[x.status] + ' → ' + name[status], state: 'done', undo: { status: x.status } }));
+    if (targets.some(x => x.umeno || x.name === '梅の湯')) this.publishFac({ shut: status === 'closed' });
+    targets.filter(x => x.key).forEach(x => this.sendOwner({ __store: x.key, shut: status === 'closed' }));
+    this.setState({ stores: s.stores.map(x => targets.indexOf(x) >= 0 ? { ...x, status } : x), updates: [...logs, ...s.updates], sel2: [] });
+    this.flash(targets.length + '件を「' + name[status] + '」にしました');
+  }
+  revert(u) {
+    const s = this.state, patch = u.undo || {};
+    let i = s.stores.findIndex(x => x.name === u.sento);
+    if (i < 0 && this._alias && this._alias[u.sento]) i = s.stores.findIndex(x => x.name === this._alias[u.sento]);
+    if (i < 0 && Object.keys(patch).length) { this.flash('対象の銭湯が見つからないため、元に戻せませんでした'); return; }
+    const nowName = i >= 0 ? s.stores[i].name : u.sento;
+    let stores = s.stores;
+    if (i >= 0 && Object.keys(patch).length) {
+      const next = { ...s.stores[i], ...patch };
+      stores = s.stores.map((x, j) => j === i ? next : x);
+      if (next.key) this.sendOwner({ __store: next.key, shut: next.status === 'closed', name: next.name, addr: next.addr, tel: next.tel, category: next.cat === 'super' ? 'スーパー銭湯' : '銭湯' });
+      if (next.umeno || next.key === 'umenoyu') this.publishFac({ shut: next.status === 'closed', name: next.name, addr: next.addr, tel: next.tel, category: next.cat === 'super' ? 'スーパー銭湯' : '銭湯' });
+    }
+    if (u.ownerKey && u.store && u.store !== 'umenoyu') this.sendOwner({ __store: u.store, [u.ownerKey]: u.before });
+    else if (u.ownerKey) this.publishFac({ [u.ownerKey]: u.before });
+    if (u.vundo && Object.keys(u.vundo).length) {
+      if (this.isUme(s.stores[i])) this.publishFac(u.vundo);
+      else if (i >= 0 && s.stores[i].key) this.sendOwner({ __store: s.stores[i].key, ...u.vundo });
+      else if (i >= 0) stores = stores.map((x, j) => j === i ? { ...x, v: { ...x.v, ...u.vundo } } : x);
+    }
+    this.setState({ ...this.renamed(stores), updates: [{ at: '12/18 18:00', sento: patch.name || nowName, kind: u.kind, by: '運営', text: '元に戻しました（' + u.text + '）', state: 'done' }, ...s.updates.map(x => x === u ? { ...x, state: 'reverted', check: false } : x)] });
+    this.flash('元に戻しました');
+  }
+  editVals(s, chip) {
+    const ed = s.ed || {}, V = ed.v || this.blankV(), sch = this.schema();
+    const setV = (k, val) => this.setState({ ed: { ...this.state.ed, v: { ...this.state.ed.v, [k]: val } } });
+    const box = 'min-height:44px;box-sizing:border-box;border:1px solid #CBB98F;border-radius:8px;font-size:14px;background:#FFFFFF;color:#221F1A;';
+    const hid = 'display:none';
+    const blank = () => ({ aria: '', val: '', ph: '', unit: '', on: false, wrap: 'display:block', textStyle: hid, numStyle: hid, unitStyle: hid, swStyle: hid, knobStyle: hid, swText: '', swTextStyle: hid, chips: [] });
+    const cell = (r, key, who) => {
+      const k = r.kind, isTN = k === 'tn', isT = k === 'toggle' || isTN, isTx = k === 'text', isN = k === 'num' || isTN, isC = k === 'chips' || k === 'choice';
+      const val = V[key], nkey = isTN ? key + '_p' : key, nval = V[nkey];
+      return { aria: r.label + (who ? '（' + who + '）' : ''), val: isTx || isN ? (nval == null ? '' : nval) : '', ph: r.ph || '', unit: r.unit || '', on: isT ? !!val : false,
+        wrap: 'display:flex;align-items:center;gap:10px;min-width:0;' + ({ '男湯': '#EAF4FC', '女湯': '#FDEDEF' }[who] ? 'background:' + { '男湯': '#EAF4FC', '女湯': '#FDEDEF' }[who] + ';border-radius:10px;padding:8px 10px;align-self:stretch;' : '') + (who === '' ? 'grid-column:span 2' : ''),
+        textStyle: isTx ? box + 'flex:1;min-width:0;padding:0 12px' : hid, numStyle: isN ? box + 'width:96px;padding:0 10px;text-align:right' : hid, unitStyle: isN && r.unit ? 'font-size:13px;color:#5B5648' : hid,
+        swStyle: isT ? 'position:relative;width:52px;height:30px;border:0;border-radius:999px;padding:0;flex:none;background:' + (val ? '#1D6660' : '#8C8674') : hid,
+        knobStyle: 'position:absolute;top:3px;left:' + (val ? '25px' : '3px') + ';width:24px;height:24px;border-radius:50%;background:#FFFFFF;display:block',
+        swText: isT ? (val ? (r.onText || 'あり') : (r.offText || 'なし')) : '', swTextStyle: isT ? 'font-size:13px;color:#5B5648' : hid,
+        onIn: e => setV(nkey, e.target.value), toggle: () => setV(key, !val),
+        chips: isC ? r.opts.map(o => { const on = k === 'chips' ? (val || []).indexOf(o) >= 0 : val === o; return { label: o, on, style: chip(on), pick: () => setV(key, k === 'chips' ? (on ? val.filter(x => x !== o) : [...(val || []), o]) : o) }; }) : [] };
+    };
+    const defs = s.edTab === 'hours' ? sch.basic.slice(1) : s.edTab === 'fac' ? sch[s.facTab] : [];
+    const secs = defs.map(sd => ({ title: sd.title.replace('／すぐ反映', ''), heads: (sd.heads || (sd.gendered ? ['男湯', '女湯'] : [])).map(h => ({ t: h, style: { '男湯': '#D6E9F8', '女湯': '#F8D9DE' }[h] ? 'background:' + { '男湯': '#D6E9F8', '女湯': '#F8D9DE' }[h] + ';border-radius:8px;padding:4px 10px;justify-self:stretch' : '' })), gc: '220px ' + (sd.heads && sd.heads.length > 2 ? '1fr 1fr 1fr' : '1fr 1fr'),
+      rows: sd.rows.filter(r => !r.when || r.when(V)).map(r => ({ label: r.label, cells: r.cols ? r.cols.map((c, i) => c ? cell(Object.assign({ label: r.label }, c), c.key, sd.heads[i]) : blank()) : sd.gendered ? [cell(r, r.key + '_m', '男湯'), cell(r, r.key + '_f', '女湯')] : [cell(r, r.key, '')] })) }));
+    const tab = (key, cur, list) => list.map(d => ({ label: d[1], on: cur === d[0], style: chip(cur === d[0]), pick: () => this.setState({ [key]: d[0] }) }));
+    const photos = V.photos || [], news = ed.news || [];
+    return {
+      edIntro: V.intro || '', onIntro: e => setV('intro', e.target.value),
+      edTabs: tab('edTab', s.edTab, [['basic', '基本情報'], ['hours', '営業時間・料金'], ['fac', '設備'], ['photo', '写真'], ['news', 'お知らせ']]),
+      facTabs: tab('facTab', s.facTab, [['bath', '浴槽'], ['sauna', 'サウナ'], ['cold', '水風呂'], ['rest', '休憩'], ['service', 'サロン・サービス'], ['parking', '駐車場'], ['rental', 'レンタル'], ['access', 'バリアフリー'], ['pay', '決済']]),
+      clashRows: (() => {
+        const name = ed.name, c = s.contracts.find(x => x.name === name);
+        if (s.billing.paid && c && c.st === 'none') return [];
+        const list = [...(s.ownerEvents || []).filter(e => e.sento === name && e.status === 'published' && !e.opsHidden).map(e => ({ from: e.date, to: e.endDate || e.date, title: e.title })),
+          ...s.events.filter(e => e.sento === name && e.status === 'published').map(e => { const d = '2026-' + e.date.slice(0, 2) + '-' + e.date.slice(3, 5); return { from: d, to: d, title: e.title }; })];
+        return (V.tempClosed || []).filter(d => d >= '2026-12-18').flatMap(d => list.filter(e => d >= e.from && d <= e.to).map(e => ({ text: Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10)) + 'は、イベント「' + e.title + '」と重なります。中止するかはオーナーに確認してください。' })));
+      })(),
+      tempDate: s.tempDate || '2026-12-18', onTempDate: e => this.setState({ tempDate: e.target.value }),
+      addTemp: () => { const d = this.state.tempDate || '2026-12-18', list = V.tempClosed || []; if (d < '2026-12-18') { this.flash('過ぎた日は登録できません'); return; } if (list.includes(d)) { this.flash('登録済みの日です'); return; } setV('tempClosed', [...list, d].sort()); },
+      tempRows: (V.tempClosed || []).filter(d => d >= '2026-12-18').map(d => { const label = Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10)); return { label, aria: label + 'の臨時休業を取り消す', del: () => setV('tempClosed', (this.state.ed.v.tempClosed || []).filter(x => x !== d)) }; }),
+      isEdBasic: s.edTab === 'basic', isEdOther: s.edTab !== 'basic', isEdFac: s.edTab === 'fac', isEdForm: s.edTab === 'hours' || s.edTab === 'fac', isEdPhoto: s.edTab === 'photo', isEdNews: s.edTab === 'news', secs,
+      photoCount: photos.length, photos: photos.map(p => ({ name: p.name, aria: p.name + 'を削除', boxStyle: 'height:130px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;background:' + p.c, del: () => setV('photos', photos.filter(x => x.id !== p.id)) })),
+      addPhoto: () => { if (photos.length >= 8) { this.flash('写真は最大8枚までです'); return; } const id = Math.max(0, ...photos.map(p => p.id)) + 1; setV('photos', [...photos, { id, name: '写真' + id, c: '#E1D5B8' }]); },
+      noNews: news.length === 0, newsRows: news.map((n, i) => ({ date: n.date, text: (n.pinned ? '【固定】' : '') + n.text + (n.body ? '　' + n.body : ''), state: n.hidden ? '非公開' : '公開中', action: n.hidden ? '公開に戻す' : '非公開にする', toggle: () => this.setState({ ed: { ...this.state.ed, news: news.map((x, j) => j === i ? { ...x, hidden: !x.hidden } : x) } }) }))
+    };
+  }
+  moreVals(s, chip) {
+    const tab = (key, list) => list.map(d => ({ label: d[1], on: s[key] === d[0], style: chip(s[key] === d[0]), pick: () => this.setState({ [key]: d[0] }) }));
+    const badge = (bg, fg) => 'display:inline-flex;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;background:' + bg + ';color:' + fg;
+    const G = badge('#E4EFEA', '#1D6660'), Y = badge('#F6E9D3', '#7A4E0E'), R = badge('#F7DDD6', '#8E2F1C'), N = badge('#EBE7DE', '#5B5648');
+    // データ取り込み
+    const imData = [
+      { kind: '新規', name: '松風湯', pref: '神奈川県', addr: '神奈川県川崎市川崎区砂子2-0-0', tel: '044-000-XXXX', note: '同じ名前・住所の店舗はありません', act: 'add' },
+      { kind: '新規', name: '汐見温泉', pref: '神奈川県', addr: '神奈川県横須賀市大滝町1-0-0', tel: '046-000-XXXX', note: '同じ名前・住所の店舗はありません', act: 'add' },
+      { kind: '重複候補', name: 'うめの湯', pref: '神奈川県', addr: '神奈川県横浜市中区日ノ出町3-12-8', tel: '045-231-XXXX', note: '「梅の湯」と住所・電話番号が同じです', act: 'merge', target: '梅の湯' },
+      { kind: 'エラー', name: '（空欄）', pref: '神奈川県', addr: '神奈川県平塚市宝町0-0', tel: '', note: '銭湯名がないため取り込めません', act: 'skip' }
+    ];
+    const imRows = s.imRows || [];
+    const actDefs = { '新規': [['add', '登録する'], ['skip', '取り込まない']], '重複候補': [['merge', '既存に統合'], ['add', '別の店舗'], ['skip', '取り込まない']], 'エラー': [['skip', '取り込まない']] };
+    const imRun = () => {
+      const adds = imRows.filter(r => r.act === 'add' && !this.state.stores.some(x => x.name === r.name)), merges = imRows.filter(r => r.act === 'merge');
+      if (!adds.length && !merges.length) { this.flash('取り込む行がありません（登録済みの店舗は除きます）'); return; }
+      const fresh = adds.map(r => ({ name: r.name, pref: r.pref, addr: r.addr, tel: r.tel, op: '民営', status: 'pending', source: this.state.imSource, date: '2026-12-18' }));
+      const stores = [...this.state.stores.map(x => merges.some(m => m.target === x.name) ? { ...x, source: this.state.imSource, date: '2026-12-18' } : x), ...fresh];
+      const logs = [...fresh.map(f => ({ at: '12/18 18:00', sento: f.name, kind: '基本情報', by: 'データ取り込み', text: '新規登録（確認中）', state: 'done' })), ...merges.map(m => ({ at: '12/18 18:00', sento: m.target, kind: '基本情報', by: 'データ取り込み', text: '取り込みデータを統合（データソースと最終確認日を更新）', state: 'done' }))];
+      this.setState({ stores, updates: [...logs, ...this.state.updates], imRows: null, imResult: '取り込みました：新規 ' + adds.length + '件、統合 ' + merges.length + '件、対象外 ' + (imRows.length - adds.length - merges.length) + '件' });
+    };
+    // オーナー申請
+    const stL = { open: ['審査待ち', Y], approved: ['承認済み', G], rejected: ['差し戻し', R] };
+    const clList = s.claims.filter(c => s.clFilter === 'all' || c.state === s.clFilter);
+    const cl = clList.find(c => c.id === s.clSel) || clList[0];
+    const checkLabels = ['資料の氏名が申請者と一致する', '資料の屋号・所在地が登録の銭湯と一致する', '登録の電話番号にかけて本人と確認した'];
+    const patchCl = p => this.setState({ claims: this.state.claims.map(c => c.id === cl.id ? { ...c, ...p } : c) });
+    const allOk = !!cl && cl.checks.length === 3;
+    // マスタ
+    const prefs = '北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県'.split(' ');
+    const isPref = s.msTab === 'pref', msName = { pref: '都道府県', union: '組合', bath: '浴槽タグ', pay: '決済手段' }[s.msTab];
+    const list = isPref ? [] : s.masters[s.msTab];
+    const setList = l => this.setState({ masters: { ...this.state.masters, [s.msTab]: l }, msEdit: '', msNew: '' });
+    const msRows = isPref ? prefs.map(p => { const live = s.livePrefs.indexOf(p) >= 0; return { name: p, viewing: true, editing: false, canRename: false, canDelete: false, isPref: true, use: live ? '公開中' : '準備中', action: live ? '準備中に戻す' : '公開する', toggle: () => this.setState({ livePrefs: live ? this.state.livePrefs.filter(x => x !== p) : [...this.state.livePrefs, p] }) }; })
+      : list.map((it, i) => { const editing = s.msEdit === s.msTab + i; return { name: it[0], viewing: !editing, editing, canRename: !editing, canDelete: !editing && !it[1], isPref: false, use: it[1] ? it[1] + '店舗で使用中' : '未使用', aria: msName + 'の名称', draft: s.msDraft,
+        onDraft: e => this.setState({ msDraft: e.target.value }), rename: () => this.setState({ msEdit: s.msTab + i, msDraft: it[0] }),
+        save: () => { const n = this.state.msDraft.trim(); if (!n || list.some((x, j) => j !== i && x[0] === n)) { this.flash('空欄や同じ名称は登録できません'); return; } setList(list.map((x, j) => j === i ? [n, x[1]] : x)); },
+        del: () => { setList(list.filter((_, j) => j !== i)); this.flash(it[0] + 'を削除しました'); } }; });
+    // HP契約
+    const priceOf = n => { const g = this.state.groups.find(x => x.stores.indexOf(n) >= 0), p = g ? this.pctFor(this.contracted(g)) : 0; return { g, p, yen: Math.round(this.state.billing.price * (100 - p) / 100) }; };
+    const setCo = (name, p) => this.setState({ contracts: this.state.contracts.map(c => c.name === name ? { ...c, ...p } : c) });
+    const coList = s.contracts.filter(c => (s.coFilter === 'all' || (s.coFilter === 'failed' ? c.pay === 'failed' : c.st === s.coFilter)) && c.name.includes(s.coQ.trim()));
+    return {
+      isImport: s.view === 'import', imSources: tab('imSource', [['都道府県オープンデータ', '都道府県オープンデータ'], ['現地取材', '現地取材'], ['組合サイト', '組合サイト'], ['AI収集', 'AI収集']]),
+      imLoad: () => this.setState({ imRows: imData.map(r => ({ ...r })), imResult: '' }), imNone: !s.imRows && !s.imResult, imLoaded: !!s.imRows, imDone: !!s.imResult, imResult: s.imResult, imRun,
+      imSummary: '読み込んだ行：' + imRows.length + '件（新規 ' + imRows.filter(r => r.kind === '新規').length + '、重複候補 ' + imRows.filter(r => r.kind === '重複候補').length + '、エラー ' + imRows.filter(r => r.kind === 'エラー').length + '）',
+      imRows: imRows.map((r, i) => ({ ...r, badge: r.kind === '新規' ? G : r.kind === 'エラー' ? R : Y, acts: actDefs[r.kind].map(a => ({ label: a[1], on: r.act === a[0], style: chip(r.act === a[0]), pick: () => this.setState({ imRows: imRows.map((x, j) => j === i ? { ...x, act: a[0] } : x) }) })) })),
+      isClaims: s.view === 'claims', clFilters: tab('clFilter', [['open', '審査待ち'], ['approved', '承認済み'], ['rejected', '差し戻し'], ['all', 'すべて']]), clEmpty: !clList.length, hasClaim: !!cl, cl: cl || {},
+      clList: clList.map(c => ({ sento: c.sento, sub: c.name + '（' + c.role + '）・申請 ' + c.at, stLabel: stL[c.state][0], badge: stL[c.state][1], pick: () => this.setState({ clSel: c.id, clWhy: '' }),
+        style: 'display:flex;flex-direction:column;gap:4px;align-items:flex-start;width:100%;min-height:68px;padding:10px 16px;border:0;border-bottom:1px solid #E1D5B8;text-align:left;color:#221F1A;background:' + (cl && c.id === cl.id ? '#F7F1E6' : '#FFFFFF') + ';box-shadow:' + (cl && c.id === cl.id ? 'inset 4px 0 0 #C1442C' : 'none') })),
+      clInfo: cl ? [['申請者', cl.name + '（' + cl.role + '）'], ['連絡先', cl.phone], ['電話番号の照合', cl.match], ['提出された資料', cl.doc], ['申請日時', cl.at]].map(x => ({ k: x[0], v: x[1] })) : [],
+      clChecks: cl ? checkLabels.map((label, i) => { const on = cl.checks.indexOf(i) >= 0; return { label, on, mark: on ? '☑' : '☐', style: 'min-height:40px;padding:0 14px;text-align:left;border-radius:8px;font-size:14px;color:#221F1A;border:1px solid ' + (on ? '#1D6660' : '#E1D5B8') + ';background:' + (on ? '#D5EBE7' : '#FFFFFF'), toggle: () => { if (cl.state !== 'open') return; patchCl({ checks: on ? cl.checks.filter(x => x !== i) : [...cl.checks, i] }); } }; }) : [],
+      clOpen: !!cl && cl.state === 'open', clClosed: !!cl && cl.state !== 'open', clResult: cl ? (cl.state === 'approved' ? '承認済み：オーナーアカウントを発行しました' : '差し戻し：' + (cl.why || '')) : '', clWhy: s.clWhy, onWhy: e => this.setState({ clWhy: e.target.value }),
+      approveStyle: 'min-height:44px;padding:0 22px;border:0;border-radius:999px;font-weight:700;color:#FFF7EF;background:' + (allOk ? '#C1442C' : '#B8AE9A'),
+      approve: () => { if (!allOk) { this.flash('確認項目をすべて確認してください'); return; } patchCl({ state: 'approved' }); this.setState({ clSel: cl.id, clFilter: 'all', updates: [{ at: '12/18 18:00', sento: cl.sento, kind: '契約', by: '運営', text: 'オーナー申請を承認（' + cl.name + '）', state: 'done' }, ...this.state.updates] }); this.flash('承認しました'); },
+      reject: () => { const why = this.state.clWhy.trim(); if (!why) { this.flash('差し戻しの理由を入力してください'); return; } patchCl({ state: 'rejected', why }); this.setState({ clSel: cl.id, clFilter: 'all', clWhy: '' }); this.flash('差し戻しました'); },
+      isMaster: s.view === 'master', msTabs: [['pref', '都道府県'], ['union', '組合'], ['bath', '浴槽タグ'], ['pay', '決済手段タグ']].map(d => ({ label: d[1], on: s.msTab === d[0], style: chip(s.msTab === d[0]), pick: () => this.setState({ msTab: d[0], msNew: '', msEdit: '' }) })),
+      msCanAdd: !isPref, msName, msNew: s.msNew, onMsNew: e => this.setState({ msNew: e.target.value }), msRows, msUseHead: isPref ? '検索サイトの状態' : '使用状況',
+      msAdd: () => { const n = this.state.msNew.trim(); if (!n || list.some(x => x[0] === n)) { this.flash('空欄や同じ名称は登録できません'); return; } setList([...list, [n, 0]]); this.flash(n + 'を追加しました'); },
+      msNote: isPref ? '47都道府県は固定です。掲載の準備ができた都道府県を公開します。' : '使用中の項目は削除できません。名称を変更すると、使っている店舗の表示も変わります。',
+      coPick: s.coPick || '', onCoPick: e => this.setState({ coPick: e.target.value }),
+      coAddable: s.stores.filter(x => x.status !== 'closed' && !s.contracts.some(c => c.name === x.name)).map(x => ({ name: x.name, label: x.name + '（' + x.pref + '）' })),
+      coAdd: () => {
+        const x = this.state.stores.find(y => y.name === this.state.coPick); if (!x) { this.flash('銭湯を選んでください'); return; }
+        this.setState({ contracts: [...this.state.contracts, { name: x.name, key: x.key, st: 'active', pay: 'paid' }], coPick: '' }); this.sendBilling({}); this.flash(x.name + 'の契約を登録しました');
+      },
+      isContracts: s.view === 'contracts', coFilters: tab('coFilter', [['all', 'すべて'], ['active', '契約中'], ['failed', '支払い失敗'], ['leaving', '解約予定'], ['none', '未契約']]), coQ: s.coQ, onCoQ: e => this.setState({ coQ: e.target.value }), coCount: coList.length,
+      coStats: [['契約中の店舗', s.contracts.filter(c => c.st !== 'none').length + '店'], ['月額の合計', s.contracts.reduce((a, c) => a + (c.st === 'none' ? 0 : priceOf(c.name).yen), 0).toLocaleString('ja-JP') + '円'], ['支払い失敗', s.contracts.filter(c => c.pay === 'failed').length + '件'], ['解約予定', s.contracts.filter(c => c.st === 'leaving').length + '件']].map(x => ({ k: x[0], v: x[1] })),
+      coRows: coList.map(c => { const q = priceOf(c.name), no = c.st === 'none'; const row = { name: c.name, group: q.g ? q.g.name : '—', start: this.terms(s.billing.launch).start, next: this.terms(s.billing.launch).next, price: q.yen + '円' + (q.p ? '（' + q.p + '%OFF）' : ''), st: c.st === 'leaving' ? '解約予定' : '契約中', stStyle: c.st === 'leaving' ? N : G, pay: c.pay === 'failed' ? '支払い失敗' : c.pay === 'retry' ? '再請求中' : '支払い済み', payStyle: c.pay === 'failed' ? R : c.pay === 'retry' ? Y : G,
+        failed: c.pay === 'failed', leaving: c.st === 'leaving', retry: () => { setCo(c.name, { pay: 'retry' }); this.flash(c.name + 'に再請求しました'); }, undoCancel: () => { this.setContract(x => x.name === c.name, 'active'); this.flash('解約を取り消しました'); },
+        canStop: c.st === 'active' && s.stopName !== c.name, asking: c.st === 'active' && s.stopName === c.name, stopAria: c.name + 'を解約する', askStop: () => this.setState({ stopName: c.name }), keep: () => this.setState({ stopName: '' }),
+        stop: () => { this.setState({ stopName: '' }); this.setContract(x => x.name === c.name, 'leaving'); this.flash(c.name + 'を解約予定にしました。次の請求日で終了します'); },
+        isNone: no, addAria: c.name + 'の契約を登録する', add: () => { this.setContract(x => x.name === c.name, 'active'); this.flash(c.name + 'の契約を登録しました'); } };
+        if (c.st === 'leaving') row.next = row.next + 'で終了';
+        return no ? { ...row, start: '—', next: '—', price: '—', st: '未契約', stStyle: N, pay: '—', payStyle: N, failed: false, leaving: false } : row; })
+    };
+  }
+  // 公開日から、無料期間の終わりと2年目の最初の請求日を出す
+  terms(launch) {
+    const [y, m, d] = launch.split('-').map(Number), start = new Date(y + 1, m - 1, d), end = new Date(y + 1, m - 1, d - 1), next = new Date(start.getFullYear(), start.getMonth() + 1, 5);
+    const z = x => String(x).padStart(2, '0'), iso = x => x.getFullYear() + '-' + z(x.getMonth() + 1) + '-' + z(x.getDate()), ja = x => x.getFullYear() + '年' + (x.getMonth() + 1) + '月' + x.getDate() + '日';
+    return { start: iso(start), next: iso(next), until: ja(end), startJ: ja(start), nextJ: ja(next) };
+  }
+  // 料金の設定をオーナー画面と検索サイトに知らせる
+  sendBilling(patch, tiers) {
+    const b = { ...this.state.billing, ...patch }, t = this.terms(b.launch);
+    this.setState({ billing: b });
+    const v = { billing: { paid: b.paid, price: b.price, tiers: (tiers || this.state.tiers).map(x => x.pct), until: t.until, next: t.nextJ, off: this.state.contracts.filter(c => c.key && c.st === 'none').map(c => c.key), failed: this.state.contracts.filter(c => c.key && c.pay === 'failed' && c.st !== 'none').map(c => c.key), ending: this.state.contracts.filter(c => c.key && c.st === 'leaving').map(c => c.key) } };
+    try { window.parent.postMessage({ type: 'fac', v }, '*'); } catch (x) {}
+    try { const bc = new BroadcastChannel('sento-fac'); bc.postMessage(v); bc.close(); } catch (x) {}
+    this.sendOwner(v);
+  }
+  contracted(g) { return g.stores.filter(n => this.state.contracts.some(c => c.name === n && c.st !== 'none' && c.st !== 'leaving')).length; }
+  setContract(match, st) { this.setState({ contracts: this.state.contracts.map(c => match(c) ? { ...c, st } : c) }); this.sendBilling({}); }
+  // 店名が変わったら、契約・グループ・イベントの名前もそろえる
+  renamed(next) {
+    const map = {}; this.state.stores.forEach((x, i) => { if (next[i] && x.name !== next[i].name) map[x.name] = next[i].name; });
+    if (!Object.keys(map).length) return { stores: next };
+    const f = n => map[n] || n;
+    this._alias = this._alias || {}; Object.keys(this._alias).forEach(k => { this._alias[k] = f(this._alias[k]); }); Object.assign(this._alias, map);
+    return { stores: next, contracts: this.state.contracts.map(c => ({ ...c, name: f(c.name) })), groups: this.state.groups.map(g => ({ ...g, stores: g.stores.map(f) })), events: this.state.events.map(e => ({ ...e, sento: f(e.sento) })) };
+  }
+  pctFor(n) { let p = 0; this.state.tiers.forEach(t => { if (n >= t.min) p = t.pct; }); return p; }
+  renderVals() {
+    const s = this.state, fmt = v => v.toLocaleString('ja-JP');
+    const cats = { sauna: ['サウナ', '#F7DDD6', '#8E2F1C'], season: ['季節湯', '#D5EBE7', '#13504A'], workshop: ['体験・講座', '#F5E4C4', '#7A4E0E'], special: ['特別営業・催し', '#E6DEEC', '#51405F'] };
+    const cur = s.groups.find(g => g.id === s.sel) || s.groups[0];
+    const n = cur.stores.length, nc = this.contracted(cur), price = s.billing.price, pct = this.pctFor(nc), sub = price * nc, disc = Math.round(sub * pct / 100);
+    const navDefs = [['stores', '店舗一覧'], ['updates', '更新情報'], ['import', 'データ取り込み'], ['claims', 'オーナー申請承認'], ['master', 'マスタ管理'], ['events', 'イベント管理'], ['contracts', 'HP契約管理'], ['groups', 'グループ管理'], ['billing', '料金設定']];
+    const titles = { groups: 'グループ管理', events: 'イベント管理', billing: '料金設定' };
+    const stText = { published: '公開中', cancelled: '中止', hidden: '非公開' };
+    const stColor = { published: 'color:#13504A', cancelled: 'color:#8E2F1C', hidden: 'color:#5B5648' };
+    const filt = [['all', 'すべて'], ['published', '公開中'], ['cancelled', '中止'], ['hidden', '非公開']];
+    const md = d => d.slice(5, 7) + '/' + d.slice(8, 10);
+    const allEv = [...(s.ownerEvents || []).map(e => ({ id: 'o' + e.id, ownerId: e.id, iso: e.date, date: md(e.date) + (e.endDate ? '〜' + md(e.endDate) : ''), title: e.title, sento: e.sento, pref: '神奈川県', cat: e.cat, status: e.opsHidden ? 'hidden' : e.status })),
+      ...s.events.map(e => ({ ...e, iso: '2026-' + e.date.slice(0, 2) + '-' + e.date.slice(3, 5) }))].sort((a, b) => a.iso.localeCompare(b.iso));
+    const toggleEv = e => {
+      const hide = e.status !== 'hidden';
+      if (e.ownerId != null) this.sendOwner({ __ev: { id: e.ownerId, hidden: hide } });
+      else this.setState({ events: this.state.events.map(x => x.id === e.id ? { ...x, status: hide ? 'hidden' : 'published' } : x) });
+      this.setState({ updates: [{ at: '12/18 18:00', sento: e.sento, kind: 'イベント', by: '運営', text: '「' + e.title + '」を' + (hide ? '非公開にしました' : '公開に戻しました'), state: 'done', undo: null }, ...this.state.updates] });
+      this.flash(hide ? '非公開にしました' : '公開に戻しました');
+    };
+    const evs = allEv.filter(e => (s.filter === 'all' || e.status === s.filter) && (e.sento + e.title).includes((s.evQ || '').trim()));
+    const upd = (id, patch) => this.setState({ groups: s.groups.map(g => g.id === id ? { ...g, ...patch } : g) });
+    const stMeta = { published: ['公開', '#E4EFEA', '#1D6660'], pending: ['確認中', '#F6E9D3', '#9A6A22'], closed: ['閉店', '#EBE7DE', '#8C8674'] };
+    const stFilt = [['all', 'すべて'], ['published', '公開'], ['pending', '確認中'], ['closed', '閉店']];
+    const stList = s.stores.filter(x => s.catFilter === 'all' || (x.cat || 'sento') === s.catFilter).filter(x => s.stFilter === 'all' || x.status === s.stFilter).filter(x => x.name.includes(s.query)).filter(x => s.prefF === 'all' || x.pref === s.prefF).filter(x => s.srcF === 'all' || x.source === s.srcF).filter(x => !s.cfF || s.cfF === 'all' || (s.cfF === 'yes') === !!x.confirmed);
+    const chip = on => 'min-height:44px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:700;border:2px solid ' + (on ? '#221F1A' : '#E1D5B8') + ';background:' + (on ? '#EFE5D2' : '#FFFFFF') + ';color:' + (on ? '#221F1A' : '#5B5648');
+    const upKinds = ['すべて', '要確認', '基本情報', '営業時間', '料金', '設備', '写真', 'お知らせ', 'イベント', '契約'];
+    const upState = { done: ['反映済み', '#E4EFEA', '#1D6660'], reverted: ['元に戻した', '#EBE7DE', '#5B5648'] };
+    const upList = s.updates.filter(u => s.upKind === 'all' || (s.upKind === '要確認' ? u.check : u.kind === s.upKind)).filter(u => u.sento.includes(s.upQ.trim()));
+    const ed = s.ed || {};
+    const pickers = (key, defs) => defs.map(c => ({ label: c[1], on: ed[key] === c[0], pick: () => this.setState({ ed: { ...this.state.ed, [key]: c[0] } }), style: chip(ed[key] === c[0]) }));
+    const edOn = {};
+    ['name', 'addr', 'tel', 'source', 'date', 'union'].forEach(k => { edOn[k] = e => this.setState({ ed: { ...this.state.ed, [k]: e.target.value } }); });
+    return {
+      ...this.editVals(s, chip), ...this.moreVals(s, chip),
+      evQ: s.evQ, onEvQ: e => this.setState({ evQ: e.target.value }),
+      stPrefs: [['all', 'すべて'], ...[...new Set(s.stores.map(x => x.pref))].map(p => [p, p])].map(d => ({ label: d[1], on: s.prefF === d[0], style: chip(s.prefF === d[0]), pick: () => this.setState({ prefF: d[0] }) })),
+      stSources: [['all', 'すべて'], ...[...new Set(s.stores.map(x => x.source))].map(p => [p, p])].map(d => ({ label: d[1], on: s.srcF === d[0], style: chip(s.srcF === d[0]), pick: () => this.setState({ srcF: d[0] }) })),
+      selCount: s.sel2.length, selAllLabel: stList.length && stList.every(x => s.sel2.indexOf(x.name) >= 0) ? '選択を解除' : '表示中をすべて選択',
+      selAll: () => this.setState({ sel2: stList.length && stList.every(x => s.sel2.indexOf(x.name) >= 0) ? [] : stList.map(x => x.name) }),
+      bulkPublish: () => this.bulk('published'), bulkPending: () => this.bulk('pending'), bulkClose: () => this.bulk('closed'),
+      hasCsv: !!s.csv, csvText: s.csv, csvTitle: 'CSVを作成しました（' + s.csvN + '件）', csvClose: () => this.setState({ csv: '' }),
+      csv: () => { const out = s.sel2.length ? s.stores.filter(x => s.sel2.indexOf(x.name) >= 0) : stList; this.setState({ csvN: out.length, csv: ['銭湯名,都道府県,区分,運営主体,ステータス,お店の確認,データソース,最終確認日', ...out.map(x => [x.name, x.pref, x.cat === 'super' ? 'スーパー銭湯' : '銭湯', x.op, { published: '公開', pending: '確認中', closed: '閉店' }[x.status], x.confirmed ? '確認済み' : '確認前', x.source, x.date].join(','))].join('\n') }); },
+      newGroup: () => { const id = 'g' + Date.now(); this.setState({ groups: [...s.groups, { id, name: '新しいグループ', bill: '', stores: [] }], sel: id }); },
+      delGroup: () => { if (s.groups.length < 2 || cur.stores.length) return; const rest = s.groups.filter(g => g.id !== cur.id); this.setState({ groups: rest, sel: rest[0].id }); this.flash('グループを削除しました'); },
+      issued: s.issued[cur.id] || '',
+      issue: () => { if (!nc) { this.flash('契約中の店舗がありません'); return; } if (s.issued[cur.id]) { this.flash('今月分は発行済みです'); return; } this.setState({ issued: { ...s.issued, [cur.id]: '2026年12月分を発行しました（' + fmt(sub - disc) + '円）' } }); this.flash('請求書を発行しました'); },
+      isEdit: s.view === 'edit', ed, edOn, edTitle: (s.stores[s.editIdx] || {}).name || '',
+      edCats: pickers('cat', [['sento', '銭湯'], ['super', 'スーパー銭湯']]), edOps: pickers('op', [['民営', '民営'], ['公営', '公営']]), edStatuses: pickers('status', [['published', '公開'], ['pending', '確認中'], ['closed', '閉店']]),
+      edBack: () => this.setState({ view: 'stores' }), edSave: () => this.saveEdit(),
+      upFilters: upKinds.map(k => { const key = k === 'すべて' ? 'all' : k; return { label: k, on: s.upKind === key, pick: () => this.setState({ upKind: key }), style: chip(s.upKind === key) }; }),
+      upQ: s.upQ, onUpQ: e => this.setState({ upQ: e.target.value }), upCount: upList.length, upEmpty: upList.length === 0,
+      upSummary: '直近7日の更新 ' + s.updates.length + '件（要確認 ' + s.updates.filter(u => u.check).length + '件）',
+      upRows: upList.map(u => ({ ...u, stLabel: upState[u.state][0], stStyle: 'display:inline-flex;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;background:' + upState[u.state][1] + ';color:' + upState[u.state][2], needCheck: !!u.check, canUndo: !!u.undo && u.state === 'done', confirm: () => this.setState({ updates: this.state.updates.map(x => x === u ? { ...x, check: false } : x) }), revert: () => this.revert(u), okAria: u.sento + 'の変更を確認済みにする', undoAria: u.sento + 'の変更を元に戻す' })),
+      stFilters: stFilt.map(f => ({ label: f[1], on: s.stFilter === f[0], pick: () => this.setState({ stFilter: f[0] }),
+        style: 'min-height:44px;padding:0 18px;border-radius:999px;font-size:14px;font-weight:700;border:2px solid ' + (s.stFilter === f[0] ? '#221F1A' : '#E1D5B8') + ';background:' + (s.stFilter === f[0] ? '#EFE5D2' : '#FFFFFF') + ';color:' + (s.stFilter === f[0] ? '#221F1A' : '#5B5648') })),
+      query: s.query, onQuery: e => this.setState({ query: e.target.value }), stCount: stList.length, stEmpty: stList.length === 0,
+      stCats: [['all', 'すべて'], ['sento', '銭湯'], ['super', 'スーパー銭湯']].map(c => ({ label: c[1], on: s.catFilter === c[0], pick: () => this.setState({ catFilter: c[0] }), style: chip(s.catFilter === c[0]) })),
+      stConfirms: [['all', 'すべて'], ['no', '確認前'], ['yes', '確認済み']].map(f => { const on = (s.cfF || 'all') === f[0]; return { label: f[1], on, pick: () => this.setState({ cfF: f[0] }), style: 'min-height:44px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:700;border:2px solid ' + (on ? '#221F1A' : '#E1D5B8') + ';background:' + (on ? '#EFE5D2' : '#FFFFFF') + ';color:' + (on ? '#221F1A' : '#5B5648') }; }),
+      stRows: stList.map(x => ({ ...x, cfLabel: x.confirmed ? '確認済み' : '確認前', cfStyle: 'display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;' + (x.confirmed ? 'background:#D5EBE7;color:#13504A' : 'background:#F6E9C8;color:#6B4700'), edit: () => this.openEdit(s.stores.indexOf(x)), selected: s.sel2.indexOf(x.name) >= 0, selAria: x.name + 'を選択', mark: s.sel2.indexOf(x.name) >= 0 ? '✓' : '', selStyle: 'width:32px;height:32px;border-radius:6px;color:#FFFFFF;font-weight:700;border:2px solid ' + (s.sel2.indexOf(x.name) >= 0 ? '#1D6660' : '#CBB98F') + ';background:' + (s.sel2.indexOf(x.name) >= 0 ? '#1D6660' : '#FFFFFF'), sel: () => this.setState({ sel2: s.sel2.indexOf(x.name) >= 0 ? s.sel2.filter(n => n !== x.name) : [...s.sel2, x.name] }), aria: x.name + 'を編集', catLabel: (x.cat || 'sento') === 'super' ? 'スーパー銭湯' : '銭湯', catStyle: 'display:inline-flex;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:700;' + ((x.cat || 'sento') === 'super' ? 'background:#1D6660;color:#FFFFFF' : 'background:#EFE5D2;color:#5B5648'), statusLabel: stMeta[x.status][0], statusStyle: 'display:inline-flex;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;background:' + stMeta[x.status][1] + ';color:' + stMeta[x.status][2] })),
+      isPaid: s.billing.paid, isFree: !s.billing.paid, isBillingSet: s.view === 'billing',
+      modeName: s.billing.paid ? '2年目以降（有料）' : '1年目（無料・契約なし）', price: s.billing.price, launch: s.billing.launch,
+      freeUntil: this.terms(s.billing.launch).until, paidStart: this.terms(s.billing.launch).startJ,
+      yearTabs: [[false, '1年目'], [true, '2年目以降']].map(x => ({ label: x[1], on: s.billing.paid === x[0], pick: () => this.sendBilling({ paid: x[0] }), style: chip(s.billing.paid === x[0]) })),
+      onLaunch: e => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) this.sendBilling({ launch: e.target.value }); },
+      onPrice: e => this.sendBilling({ price: Math.max(0, Number(e.target.value) || 0) }),
+      toast: s.toast, isGroups: s.view === 'groups', isEvents: s.view === 'events', isStores: s.view === 'stores', isUpdates: s.view === 'updates',
+      pageTitle: s.view === 'edit' ? '店舗詳細の編集' : titles[s.view] || (navDefs.find(x => x[0] === s.view) || [0, ''])[1],
+      nav: navDefs.map(d => { const on = s.view === d[0] || (s.view === 'edit' && d[0] === 'stores'); return { label: d[1], pick: () => this.setState({ view: d[0] }),
+        style: 'display:flex;align-items:center;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:8px;font-size:14px;text-align:left;font-weight:' + (on ? '700' : '500') + ';background:' + (on ? '#4A4438' : 'transparent') + ';color:#F7F1E6' }; }),
+      groupCount: s.groups.length,
+      groupList: s.groups.map(g => { const p = this.pctFor(this.contracted(g)); return { name: g.name, sub: g.stores.length + '店舗・' + (p ? p + '%OFF' : '割引なし'),
+        style: 'display:flex;flex-direction:column;gap:3px;align-items:flex-start;width:100%;min-height:64px;padding:10px 16px;border:0;border-bottom:1px solid #E1D5B8;text-align:left;color:#221F1A;background:' + (g.id === s.sel ? '#F7F1E6' : '#FFFFFF') + ';box-shadow:' + (g.id === s.sel ? 'inset 4px 0 0 #C1442C' : 'none'),
+        pick: () => this.setState({ sel: g.id, pick: '' }) }; }),
+      cur, onName: e => upd(cur.id, { name: e.target.value }), onBill: e => upd(cur.id, { bill: e.target.value }),
+      storeCount: n, billCount: nc, price, noStores: n === 0,
+      hasBill: nc > 0, noBill: nc === 0,
+      storeRows: cur.stores.map(name => ({ name, area: !s.billing.paid ? '所属店舗' : (st => st === 'leaving' ? '解約予定（次回の請求に含めません）' : st && st !== 'none' ? '契約中' : '未契約')((s.contracts.find(c => c.name === name) || {}).st), aria: name + 'をグループから外す',
+        remove: () => { upd(cur.id, { stores: cur.stores.filter(x => x !== name) }); this.flash(name + 'をグループから外しました'); } })),
+      freeOptions: s.free.map(f => ({ id: f.id, label: f.name + '（' + f.area + '）' })),
+      onPick: e => this.setState({ pick: e.target.value }),
+      addStore: () => { const f = s.free.find(x => x.id === s.pick); if (!f) { this.flash('追加する銭湯を選んでください'); return; } this.setState({ free: s.free.filter(x => x.id !== f.id), pick: '' }); upd(cur.id, { stores: [...cur.stores, f.name] }); this.flash(f.name + 'を追加しました'); },
+      tiers: s.tiers.map((t, i) => ({ id: 'tier-' + i, range: t.min === 10 ? '10店舗以上' : t.min + '〜' + t.max + '店舗', pct: t.pct,
+        onPct: e => { const tiers = this.state.tiers.map((x, j) => j === i ? { ...x, pct: Math.max(0, Math.min(100, Number(e.target.value) || 0)) } : x); this.setState({ tiers }); this.sendBilling({}, tiers); } })),
+      pct, subtotal: fmt(sub), discount: fmt(disc), total: fmt(sub - disc),
+      filters: filt.map(f => ({ label: f[1], on: s.filter === f[0], pick: () => this.setState({ filter: f[0] }),
+        style: 'min-height:44px;padding:0 18px;border-radius:999px;font-size:14px;font-weight:700;border:2px solid ' + (s.filter === f[0] ? '#221F1A' : '#E1D5B8') + ';background:' + (s.filter === f[0] ? '#EFE5D2' : '#FFFFFF') + ';color:' + (s.filter === f[0] ? '#221F1A' : '#5B5648') })),
+      evCount: evs.length,
+      evRows: evs.map(e => ({ date: e.date, title: e.title, sento: e.sento, pref: e.pref, catLabel: cats[e.cat][0],
+        catStyle: 'padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:' + cats[e.cat][1] + ';color:' + cats[e.cat][2],
+        status: s.billing.paid && e.status !== 'hidden' && s.contracts.filter(c => c.name === e.sento).every(c => c.st === 'none') ? '非表示（未契約）' : stText[e.status], statusColor: stColor[e.status],
+        action: e.status === 'hidden' ? '公開に戻す' : '非公開にする', aria: e.sento + '「' + e.title + '」を' + (e.status === 'hidden' ? '公開に戻す' : '非公開にする'),
+        toggle: () => toggleEv(e) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

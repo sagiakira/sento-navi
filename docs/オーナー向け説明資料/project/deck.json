@@ -1,0 +1,57 @@
+{
+ "v": 5,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-21T06:59:07Z"
+ },
+ "lists": "css",
+ "format": {
+  "v": 1,
+  "shared": [
+   "project/deck.css"
+  ]
+ },
+ "title": "銭湯ナビ オーナー様向けご説明",
+ "order": [
+  "cover",
+  "about",
+  "strength",
+  "shotsearch",
+  "page",
+  "shotpage",
+  "edit",
+  "shotadmin",
+  "closure",
+  "price",
+  "pricenote",
+  "nocontract",
+  "group",
+  "start",
+  "ask"
+ ],
+ "sections": {
+  "s1": {
+   "description": "サービスの紹介",
+   "start": "cover"
+  },
+  "s2": {
+   "description": "できること",
+   "start": "page"
+  },
+  "s3": {
+   "description": "料金",
+   "start": "price"
+  },
+  "s4": {
+   "description": "始め方とご意見",
+   "start": "start"
+  }
+ },
+ "faces": {
+  "noto-sans-jp": {
+   "family": "Noto Sans JP",
+   "href": "https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap"
+  }
+ },
+ "designSystems": []
+}

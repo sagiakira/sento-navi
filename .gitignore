@@ -1,0 +1,8 @@
+# 個人の設定
+.claude/settings.local.json
+
+# 画面写真の作業用
+tools/shots/*.html
+tools/shots/*.png
+
+node_modules/

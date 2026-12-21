@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>公開ページ（モバイル） イベント</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+a{color:#1D6660}
+.bar{pointer-events:auto}
+</style>
+</helmet>
+<div style="min-height:1500px;background:#F7F1E6;color:#221F1A;font-family:'Zen Kaku Gothic New',sans-serif;font-size:15px;position:relative;padding-bottom:88px;box-sizing:border-box;--accent:{{accent}};--accent-ink:{{accentInk}}">
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:8px 12px;background:#221F1A;color:#FFF7EF;font-size:12px"><span>モックアップ用：表示する銭湯</span><sc-for list="{{storeTabs}}" as="t" hint-placeholder-count="3"><button onClick="{{t.pick}}" style="{{t.style}}">{{t.name}}</button></sc-for></div>
+<sc-if value="{{isShut}}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding:14px 16px;background:#8E2F1C;color:#FFF7EF;font-weight:700;text-align:center;line-height:1.7">この銭湯は閉店しました。掲載しているのは閉店前の情報です。</div></sc-if>
+
+<div style="background:#FFFFFF;border-bottom:1px solid #E1D5B8;padding:12px 16px;display:flex;align-items:center;justify-content:space-between">
+  <div style="font-family:'Shippori Mincho',serif;font-weight:700;font-size:20px">{{pubName}}</div>
+  <span style="{{statusStyle}}">{{statusLabel}}</span>
+</div>
+
+<div style="background:#EFE5D2;padding:24px 16px;display:flex;flex-direction:column;gap:8px">
+  <sc-if value="{{unchecked}}" hint-placeholder-val="{{ false }}"><div role="note" style="align-self:flex-start;background:#FFFFFF;border:2px solid #C98A1B;border-radius:8px;padding:6px 14px;font-size:13px;font-weight:700;color:#6B4700">お店の確認前の情報です</div></sc-if>
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px"><h1 style="margin:0;font-family:'Shippori Mincho',serif;font-size:30px">{{pubName}}</h1><sc-if value="{{isSuper}}" hint-placeholder-val="{{ false }}"><span style="padding:3px 10px;border-radius:6px;background:#1D6660;color:#FFFFFF;font-size:13px;font-weight:700">スーパー銭湯</span></sc-if></div>
+  <div style="color:#5B5648;font-size:13px">{{pubAddr}} ／ 最寄り駅から徒歩{{pubWalk}}分</div>
+  <div>電話：<a href="{{telHref}}" style="color:#221F1A;font-weight:700">{{telText}}</a></div>
+  <sc-if value="{{pubIntro}}" hint-placeholder-val="{{ true }}"><div style="line-height:1.8">{{pubIntro}}</div></sc-if>
+</div>
+
+<div id="quick" style="padding:16px 16px 0">
+  <div style="background:#FFFFFF;border:1px solid #CBB98F;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 4px 14px rgba(34,31,26,.08)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <span style="font-weight:700;font-size:13px">{{quickDate}}<span style="margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:11px">{{quickKind}}</span></span>
+      <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:11px;color:#5B5648">デモ：日付</span>
+        <button onClick="{{prevDay}}" aria-label="前の日" style="min-height:32px;min-width:32px;border-radius:999px;border:1px solid #CBB98F;background:#FFFFFF;font-size:12px">◀</button>
+        <input type="date" value="{{dateVal}}" min="2026-01-01" max="2027-12-31" onChange="{{onDate}}" aria-label="デモの日付" style="min-height:32px;box-sizing:border-box;padding:0 8px;border:1px solid #CBB98F;border-radius:8px;font-size:12px;background:#FFFFFF;color:#221F1A">
+        <button onClick="{{nextDay}}" aria-label="次の日" style="min-height:32px;min-width:32px;border-radius:999px;border:1px solid #CBB98F;background:#FFFFFF;font-size:12px">▶</button>
+        <span style="font-size:11px;color:#5B5648;margin-left:6px">時刻</span>
+        <sc-for list="{{timeBtns}}" as="b" hint-placeholder-count="4"><button onClick="{{b.pick}}" aria-pressed="{{b.on}}" style="{{b.style}}">{{b.label}}</button></sc-for></span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 12px">
+      <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:11px;font-weight:700;color:#5B5648">本日の営業時間</span><span style="font-size:13px;font-weight:700;line-height:1.5">{{quickM}}</span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:11px;font-weight:700;color:#5B5648">定休日</span><span style="font-size:13px;font-weight:700;line-height:1.5">{{quickClosed}}</span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:11px;font-weight:700;color:#5B5648">大人料金（{{quickKind}}）</span><span style="font-size:13px;font-weight:700;line-height:1.5">{{quickPrice}}</span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:11px;font-weight:700;color:#5B5648">サウナ追加料金（最安）</span><span style="font-size:13px;font-weight:700;line-height:1.5">{{quickSauna}}</span></div>
+    </div>
+  </div>
+</div>
+
+<sc-if value="{{hasNews}}" hint-placeholder-val="{{ true }}">
+<div id="news" style="padding:28px 16px 0;display:flex;flex-direction:column;gap:12px"><div style="display:flex;flex-direction:column;gap:6px"><div style="font-size:12px;font-weight:700;color:#5B5648;letter-spacing:.12em">NEWS</div><h2 style="margin:0;font-family:'Shippori Mincho',serif;font-size:22px">お知らせ</h2></div>
+  <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-left:4px solid var(--accent);border-radius:12px;overflow:hidden">
+    <sc-for list="{{newsList}}" as="n" hint-placeholder-count="2"><div style="display:flex;flex-wrap:wrap;gap:4px 16px;padding:12px 16px;border-bottom:1px solid #E1D5B8;line-height:1.7"><span style="font-size:13px;color:#5B5648">{{n.date}}</span><sc-if value="{{n.pinned}}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;font-weight:700;padding:0 8px;border:1px solid #CBB98F;border-radius:999px">固定</span></sc-if><span style="font-weight:700">{{n.text}}</span><sc-if value="{{n.body}}" hint-placeholder-val="{{ false }}"><span style="flex-basis:100%;font-size:14px">{{n.body}}</span></sc-if></div></sc-for>
+  </div>
+</div>
+</sc-if>
+
+<div id="equipment" style="padding:28px 16px 0;display:flex;flex-direction:column;gap:12px"><div style="display:flex;flex-direction:column;gap:6px"><div style="font-size:12px;font-weight:700;color:#5B5648;letter-spacing:.12em">EQUIPMENT</div><h2 style="margin:0;font-family:'Shippori Mincho',serif;font-size:26px">設備・サービス</h2></div>
+    <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:16px;overflow:hidden">
+      <div style="display:grid;grid-template-columns:88px 1fr 1fr;gap:8px;padding:10px 14px;background:#EFE5D2;font-size:12px;font-weight:700;color:#5B5648"><span>サウナ</span><span style="background:#D6E9F8;border-radius:8px;padding:4px 10px">男湯</span><span style="background:#F8D9DE;border-radius:8px;padding:4px 10px">女湯</span></div>
+      <sc-for list="{{sauna}}" as="s" hint-placeholder-count="3">
+        <div style="display:grid;grid-template-columns:88px 1fr 1fr;gap:8px;align-items:center;padding:12px 14px;border-top:1px solid #E1D5B8">
+          <div><div style="font-weight:700;font-size:13px">{{s.name}}</div><div style="font-size:11px;color:#5B5648;line-height:1.5">{{s.range}}</div></div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;align-self:stretch;background:#EAF4FC;border-radius:10px;padding:8px 10px"><span style="{{s.m.onS}}">あり</span><span style="{{s.m.offS}}">なし</span><span style="{{s.m.txtS}}">{{s.m.text}}</span></div><div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;align-self:stretch;background:#FDEDEF;border-radius:10px;padding:8px 10px"><span style="{{s.f.onS}}">あり</span><span style="{{s.f.offS}}">なし</span><span style="{{s.f.txtS}}">{{s.f.text}}</span></div>
+        </div>
+      </sc-for>
+      <div style="padding:12px 14px;border-top:1px solid #E1D5B8;font-size:13px;color:#5B5648">{{loyly}}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <sc-for list="{{cards}}" as="c" hint-placeholder-count="6">
+        <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px"><div style="font-weight:700">{{c.title}}</div><sc-if value="{{c.split}}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;color:#221F1A;line-height:1.8"><sc-for list="{{c.parts}}" as="p" hint-placeholder-count="2"><div style="{{p.style}}">{{p.t}}</div></sc-for></div></sc-if><div style="font-size:13px;color:#5B5648;line-height:1.8">{{c.l1}}<br>{{c.l2}}</div></div>
+      </sc-for>
+    </div>
+  </div>
+  <div id="hours" style="padding:28px 16px 0;display:flex;flex-direction:column;gap:12px"><div style="display:flex;flex-direction:column;gap:6px"><div style="font-size:12px;font-weight:700;color:#5B5648;letter-spacing:.12em">HOURS</div><h2 style="margin:0;font-family:'Shippori Mincho',serif;font-size:26px">営業時間</h2></div>
+    <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:16px;overflow:hidden">
+      <div style="display:grid;grid-template-columns:56px 1fr;gap:8px;padding:10px 14px;background:#EFE5D2;font-size:12px;font-weight:700;color:#5B5648"><span></span><span>営業時間（男湯・女湯共通）</span></div>
+      <sc-for list="{{hoursRows}}" as="h" hint-placeholder-count="2">
+        <div style="display:grid;grid-template-columns:56px 1fr;gap:8px;padding:10px 14px;border-top:1px solid #E1D5B8;font-size:13px"><span style="color:#5B5648">{{h.label}}</span><span>{{h.h}}</span></div>
+      </sc-for>
+    </div>
+  </div>
+<div id="price" style="padding:28px 16px 0;display:flex;flex-direction:column;gap:12px"><div style="display:flex;flex-direction:column;gap:6px"><div style="font-size:12px;font-weight:700;color:#5B5648;letter-spacing:.12em">PRICE</div><h2 style="margin:0;font-family:'Shippori Mincho',serif;font-size:26px">料金</h2></div>
+    <div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:16px;overflow:hidden">
+      <div style="display:grid;grid-template-columns:64px 1fr 1fr 1fr;gap:8px;padding:10px 12px;background:#EFE5D2;font-size:12px;font-weight:700;color:#5B5648"><span></span><sc-for list="{{priceHeads}}" as="ph" hint-placeholder-count="3"><span>{{ph}}</span></sc-for></div>
+      <sc-for list="{{priceRows}}" as="pr" hint-placeholder-count="3">
+        <div style="display:grid;grid-template-columns:64px 1fr 1fr 1fr;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid #E1D5B8;font-size:13px"><span style="color:#5B5648;font-size:11px;line-height:1.4">{{pr.label}}</span><span style="font-weight:700">{{pr.c1}}</span><span style="font-weight:700">{{pr.c2}}</span><span style="font-weight:700">{{pr.c3}}</span></div>
+      </sc-for>
+      <div style="padding:10px 12px;border-top:1px solid #E1D5B8;font-size:12px;color:#5B5648;line-height:1.7">{{priceNote}}</div>
+    </div>
+  </div>
+<sc-if value="{{full}}" hint-placeholder-val="{{ true }}">
+<div id="photos" style="padding:28px 16px 0;display:flex;flex-direction:column;gap:12px"><div style="display:flex;flex-direction:column;gap:6px"><div style="font-size:12px;font-weight:700;color:#5B5648;letter-spacing:.12em">PHOTO</div><h2 style="margin:0;font-family:'Shippori Mincho',serif;font-size:26px">写真</h2></div>
+    <sc-if value="{{hasPhotos}}" hint-placeholder-val="{{ true }}">
+    <div style="aspect-ratio:4/3;border-radius:16px;border:1px solid #E1D5B8;display:flex;align-items:center;justify-content:center;font-family:'Shippori Mincho',serif;font-size:22px;font-weight:700;color:#5B5648;background:{{photoMainBg}}">{{photoMainName}}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <sc-for list="{{photoThumbs}}" as="p" hint-placeholder-count="3"><button onClick="{{p.pick}}" aria-label="{{p.name}}を表示" aria-pressed="{{p.on}}" style="{{p.style}}">{{p.name}}</button></sc-for>
+    </div>
+    </sc-if>
+    <sc-if value="{{noPhotos}}" hint-placeholder-val="{{ false }}"><div style="padding:32px 16px;text-align:center;color:#5B5648;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:16px">写真はまだ登録されていません。</div></sc-if>
+  </div>
+<div style="padding:28px 16px 16px;display:flex;flex-direction:column;gap:6px">
+  <div style="font-size:12px;font-weight:700;color:#5B5648;letter-spacing:.12em">EVENT</div>
+  <h2 style="margin:0;font-family:'Shippori Mincho',serif;font-size:26px">イベントカレンダー</h2>
+  <div style="color:#5B5648;line-height:1.7;font-size:14px">日付を押すと詳細が表示されます。</div>
+</div>
+
+<div style="margin:0 16px;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:16px;padding:8px;box-sizing:border-box">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+    <button onClick="{{prev}}" aria-label="前の月" style="width:44px;height:44px;border:1px solid #CBB98F;border-radius:50%;background:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:0"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#221F1A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4l-5 5 5 5"/></svg></button>
+    <div style="font-family:'Shippori Mincho',serif;font-size:21px;font-weight:700">{{monthLabel}}</div>
+    <button onClick="{{next}}" aria-label="次の月" style="width:44px;height:44px;border:1px solid #CBB98F;border-radius:50%;background:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:0"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#221F1A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l5 5-5 5"/></svg></button>
+  </div>
+      <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-bottom:2px">
+          <sc-for list="{{dows}}" as="w" hint-placeholder-count="7"><div style="text-align:center;font-size:12px;font-weight:700;color:#5B5648;padding:4px 0">{{w}}</div></sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <sc-for list="{{weeks}}" as="wk" hint-placeholder-count="5">
+            <div style="position:relative">
+              <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px">
+                <sc-for list="{{wk.cells}}" as="c" hint-placeholder-count="7">
+                  <sc-if value="{{c.blank}}" hint-placeholder-val="{{ false }}"><div style="{{c.blankStyle}}"></div></sc-if>
+                  <sc-if value="{{c.real}}" hint-placeholder-val="{{ true }}">
+                    <div style="{{c.style}}">
+                      <button onClick="{{c.pick}}" aria-label="{{c.aria}}" style="{{c.dayStyle}}">{{c.day}}</button>
+                      <sc-if value="{{c.hasMore}}" hint-placeholder-val="{{ false }}"><button onClick="{{c.pick}}" style="margin-top:auto;min-height:20px;padding:0 2px;border:0;background:transparent;color:#5B5648;font-size:10px;font-weight:700;text-align:left">他{{c.more}}件</button></sc-if>
+                    </div>
+                  </sc-if>
+                </sc-for>
+              </div>
+              <div style="position:absolute;left:0;right:0;top:27px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:2px;row-gap:2px;pointer-events:none">
+                <sc-for list="{{wk.bars}}" as="p" hint-placeholder-count="2">
+                  <button class="bar" onClick="{{p.pick}}" style="{{p.style}}">
+                    <span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-width:0;overflow:hidden;line-height:1.3"><span style="font-weight:700">{{p.time}}</span> {{p.label}}</span>
+                    </button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+  
+  <div style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;font-size:12px;color:#5B5648">
+    <sc-for list="{{legend}}" as="l" hint-placeholder-count="4"><span style="display:flex;align-items:center;gap:5px"><span style="{{l.dot}}"></span>{{l.label}}</span></sc-for>
+  </div>
+</div>
+
+<div style="margin:16px 16px 0;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:16px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px">
+  <sc-if value="{{hasEvent}}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;align-items:center;gap:8px"><span style="{{ev.catStyle}}">{{ev.catLabel}}</span><sc-if value="{{ev.cancelled}}" hint-placeholder-val="{{ false }}"><span style="padding:3px 12px;border-radius:999px;background:#8E2F1C;color:#FFFFFF;font-size:12px;font-weight:700">中止</span></sc-if></div>
+    <h3 style="margin:0;font-family:'Shippori Mincho',serif;font-size:23px;line-height:1.4">{{ev.title}}</h3>
+    <div style="display:flex;flex-direction:column;gap:8px;line-height:1.6;font-size:14px">
+      <div style="display:flex;gap:10px"><span style="width:44px;flex:none;color:#5B5648;font-size:13px">日時</span><span style="font-weight:700">{{ev.when}}</span></div>
+      <div style="display:flex;gap:10px"><span style="width:44px;flex:none;color:#5B5648;font-size:13px">料金</span><span>{{ev.fee}}</span></div>
+      <div style="display:flex;gap:10px"><span style="width:44px;flex:none;color:#5B5648;font-size:13px">予約</span><span>{{ev.resv}}</span></div>
+    </div>
+    <div style="padding-top:12px;border-top:1px solid #E1D5B8;line-height:1.8;font-size:14px">{{ev.detail}}</div>
+  </sc-if>
+  <sc-if value="{{noEvent}}" hint-placeholder-val="{{ false }}">
+    <div style="padding:20px 4px;text-align:center;color:#5B5648;line-height:1.9;font-size:14px"><div style="font-family:'Shippori Mincho',serif;font-size:18px;color:#221F1A;margin-bottom:6px">{{selLabel}}</div>この日のイベントはありません。</div>
+  </sc-if>
+</div>
+
+<div style="margin:16px 16px 0;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:16px;overflow:hidden">
+  <div style="padding:14px 16px;border-bottom:1px solid #E1D5B8"><h3 style="margin:0;font-size:16px">{{monthShort}}のイベント一覧</h3></div>
+  <sc-if value="{{listEmpty}}" hint-placeholder-val="{{ false }}"><div style="padding:20px 16px;color:#5B5648;font-size:14px">この月に登録されたイベントはありません。</div></sc-if>
+  <sc-for list="{{list}}" as="r" hint-placeholder-count="4">
+    <button onClick="{{r.pick}}" style="{{r.style}}">
+      <span style="display:flex;flex-direction:column;gap:2px;align-items:flex-start;min-width:0"><span style="font-size:12px;color:#5B5648">{{r.date}}</span><span style="font-weight:700;font-size:15px">{{r.title}}</span></span>
+      <span style="{{r.catStyle}}">{{r.catLabel}}</span>
+    </button>
+  </sc-for>
+</div>
+
+</sc-if>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px;background:#FFFFFF;border-top:1px solid #E1D5B8;display:flex;gap:10px;box-sizing:border-box">
+  <a href="{{telHref}}" style="flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none">電話する</a>
+  <a href="#" style="flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;border:1px solid #CBB98F;color:#221F1A;font-weight:700;text-decoration:none">地図を見る</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accentColor":{"editor":"color","default":"#E66B5B","options":["#E66B5B","#2B72A1","#D8C09D"],"section":"メインカラー"},"$preview":{"width":430,"height":1500}}'>
+class Component extends DCLogic {
+  defaults() {
+    return { name: '梅の湯', intro: '日ノ出町の住宅街で続く町の銭湯です。サウナと露天風呂をお楽しみください。', category: '銭湯', addr: '神奈川県横浜市中区日ノ出町3-12-8', tel: '045-231-XXXX', wd_a: '520', wd_m: '200', wd_k: '80', we_a: '550', we_m: '220', we_k: '90', ss_a: '600', ss_m: '250', ss_k: '100', ss_name: '冬至ゆず湯・年末年始', ss_range: '12/22、12/29〜1/3',
+      hwd: '15:00〜24:00', hwe: '14:00〜24:00', hmode: '曜日どおり', htime: '', hdmode: '平日・土日祝でまとめる', hd0: '休み', hd1: '15:00〜24:00', hd2: '15:00〜24:00', hd3: '15:00〜24:00', hd4: '15:00〜24:00', hd5: '14:00〜24:00', hd6: '14:00〜24:00', closed: '月曜日',
+      tags: ['電気風呂', 'ジェットバス', '薬湯', '露天風呂'], onsen: false, onsenName: '',
+      hot_m: true, hot_f: true, hot_t_m: '90', hot_t_f: '90', hot_c_m: '8', hot_c_f: '8', hot_p_m: '300', hot_p_f: '300',
+      low_m: true, low_f: false, low_t_m: '60', low_t_f: '', low_c_m: '6', low_c_f: '', low_p_m: '0', low_p_f: '',
+      mist_m: false, mist_f: true, mist_t_m: '', mist_t_f: '45', mist_c_m: '', mist_c_f: '5', mist_p_m: '', mist_p_f: '0',
+      loyly: true, loylyAt: '土日 15時〜',
+      cold_m: true, cold_f: true, cold_t_m: '17', cold_t_f: '17', source: '天然地下水',
+      svcCut: true, svcCut_p: '1500', svcNail: false, svcNail_p: '500', svcMassage: true, svcMassage_p: '3000',
+      rest: true, restType: '座敷', chair: '6', food: false, vend: true, massage: false, tv: true, laundry: false, tempClosed: [], other1: '岩盤浴', other1_p: '500', other2: '貸切風呂', other2_p: '1500',
+      pk_has: true, pk_n: '12', pk_fee: '無料', roof: '一部あり', bike: true, station: '日ノ出町駅', walk: '5',
+      towel: true, towelFee: '100', shampoo: true, dryer: '無料', locker: '100円リターン式', baby: true,
+      wheel: false, wheelNote: '入口に段差あり', stroller: true, tattoo: '要相談', foreign: false,
+      photos: [{ id: 1, name: '外観', c: '#D9C3A5' }, { id: 2, name: '浴室', c: '#B9D3CE' }, { id: 3, name: 'サウナ室', c: '#E3B5A9' }], card: true, pay: ['PayPay', 'Suica'], ticket: true, discount: 'ふれあい入浴デー（毎月26日）' };
+  }
+  shift(n) { const p = this.state.date.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2] + n), z = x => String(x).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+  wireFac() {
+    if (this._w) return; this._w = true;
+    const apply = msg => {
+      const { others, show, allEvents, subscribe, billing, ...rest } = msg;
+      if (billing) this._billing = billing;
+      this._ume = Object.assign({}, this._ume || this.state.v, rest);
+      this._others = Object.assign({}, this._others, others);
+      let id = this.state.show || 'umenoyu';
+      if (show && show.n !== this._shown) { this._shown = show.n; id = show.id; }
+      this.pick(id);
+    };
+    window.addEventListener('message', e => { const d = e.data || {}; if (d.type === 'fac' && d.v) apply(d.v); });
+    try { const bc = new BroadcastChannel('sento-fac'); bc.onmessage = e => { if (e.data) apply(e.data); }; } catch (x) {}
+    try { const s = localStorage.getItem('sento-fac'); if (s) setTimeout(() => apply(JSON.parse(s)), 0); } catch (x) {}
+  }
+  pick(id) {
+    const v = id === 'umenoyu' ? (this._ume || this.state.v) : (this._others || {})[id];
+    const bill = this._billing;
+    if (v) this.setState({ show: id, v, limited: !!(bill && bill.paid && (bill.off || []).includes(id)) });
+  }
+  equipView(v) {
+    const num = x => (x === '' || x == null) ? '' : x;
+    const yen = p => (Number(p) > 0 ? '追加' + p + '円' : '追加料金なし');
+    const cell = (on, t) => ({ onS: on ? 'display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;background:#D5EBE7;color:#13504A;font-size:12px;font-weight:700' : 'display:none',
+      offS: on ? 'display:none' : 'display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;background:#EBE7DE;color:#8C8674;font-size:12px;font-weight:700',
+      txtS: on ? 'font-size:13px;line-height:1.6' : 'display:none', text: on ? [num(t.t) !== '' ? t.t + '℃' : '', num(t.c) !== '' ? '定員' + t.c + '人' : '', yen(t.p)].filter(Boolean).join('・') : '' });
+    const sauna = [['hot', '高温サウナ', '80〜100℃'], ['low', '低温サウナ', '50〜70℃'], ['mist', 'ミストサウナ', '40〜50℃']].map(d => ({ name: d[1], range: d[2],
+      m: cell(!!v[d[0] + '_m'], { t: v[d[0] + '_t_m'], c: v[d[0] + '_c_m'], p: v[d[0] + '_p_m'] }),
+      f: cell(!!v[d[0] + '_f'], { t: v[d[0] + '_t_f'], c: v[d[0] + '_c_f'], p: v[d[0] + '_p_f'] }) }));
+    const loyly = v.loyly ? 'ロウリュ：' + (v.loylyAt || '実施あり') + '（高温サウナ）' : 'ロウリュ：実施なし';
+    const extras = [v.vend && '自販機・ドリンクバー', v.food && '食事処・軽食', v.massage && 'マッサージ機', v.tv && 'テレビ・漫画', v.laundry && 'コインランドリー'].filter(Boolean).join('・');
+    const coldT = (g, on, t) => g + (on ? (num(t) !== '' ? ' ' + t + '℃' : 'あり') : 'なし');
+    const svcDefs = [['svcCut', 'カットサロン'], ['svcNail', '爪切りサロン'], ['svcMassage', 'マッサージ']];
+    const svc = svcDefs.filter(d => v[d[0]]).map(d => d[1] + (num(v[d[0] + '_p']) !== '' ? Number(v[d[0] + '_p']).toLocaleString('ja-JP') + '円〜' : ''));
+    const others = [1, 2].filter(n => (v['other' + n] || '').trim()).map(n => { const p = num(v['other' + n + '_p']); return v['other' + n].trim() + (p === '' ? '' : Number(p) === 0 ? '（無料）' : ' ' + Number(p).toLocaleString('ja-JP') + '円'); });
+    const cards = [
+      { title: '浴槽', l1: (v.tags || []).join('・') || '—', l2: v.onsen ? '天然温泉' + (v.onsenName ? '（' + v.onsenName + '）' : '') : '' },
+      { title: '水風呂', split: true, parts: [{ t: coldT('男湯', v.cold_m, v.cold_t_m), style: 'background:#EAF4FC;border-radius:10px;padding:6px 10px' }, { t: coldT('女湯', v.cold_f, v.cold_t_f), style: 'background:#FDEDEF;border-radius:10px;padding:6px 10px' }], l1: v.source || '', l2: '' },
+      { title: '休憩スペース', l1: v.rest ? [v.restType, num(v.chair) !== '' ? 'ととのいイス' + v.chair + '脚' : ''].filter(Boolean).join('・') : 'なし', l2: extras },
+      { title: 'サロン・サービス', l1: svc.slice(0, 2).join('／') || 'なし', l2: svc.slice(2).join('／') },
+      { title: '駐車場', l1: v.pk_has ? [num(v.pk_n) !== '' ? v.pk_n + '台' : '', v.roof, v.pk_fee].filter(Boolean).join('・') : 'なし', l2: v.bike ? '駐輪場あり' : '' },
+      { title: '決済・レンタル', l1: [v.card && 'クレジット', ...(v.pay || [])].filter(Boolean).join('・') || '現金のみ', l2: v.towel ? 'タオルレンタル' + (num(v.towelFee) !== '' ? v.towelFee + '円' : '') : '' },
+      ...(others.length ? [{ title: 'その他設備', l1: others[0], l2: others[1] || '' }] : []),
+      { title: 'バリアフリー・利用', l1: ['ベビーカー' + (v.stroller ? '可' : '不可'), 'タトゥー' + v.tattoo].join('・'), l2: v.wheel ? '車椅子対応' + (v.wheelNote ? '（' + v.wheelNote + '）' : '') : (v.wheelNote || '') }
+    ];
+    const hoursRows = (v.hdmode === '曜日ごとに設定' ? ['月', '火', '水', '木', '金', '土', '日'].map((d, i) => ({ label: d + '曜', h: v['hd' + i] || '—' })) : [{ label: '平日', h: v.hwd || '—' }, { label: '土日祝', h: v.hwe || '—' }]).concat([ { label: '祝日', h: v.hmode === '休み' ? '休み' : (v.hmode === '時間を指定' && (v.htime || '').trim() ? v.htime.trim() : '曜日どおり') }, { label: '定休日', h: v.closed || 'なし' }]);
+    const heroTags = [];
+    if (v.hot_m || v.hot_f) heroTags.push({ label: '高温サウナ' });
+    if (v.low_m || v.low_f) heroTags.push({ label: '低温サウナ' });
+    if (v.mist_m || v.mist_f) heroTags.push({ label: 'ミストサウナ' });
+    if (v.cold_m || v.cold_f) heroTags.push({ label: '水風呂' });
+    if (v.pk_has) heroTags.push({ label: '駐車場あり' });
+    const yen2 = x => (x === '' || x == null) ? '—' : Number(x).toLocaleString('ja-JP') + '円';
+    const priceHeads = ['平日', '土日祝', v.ss_name ? '特定：' + v.ss_name : '特定（シーズン）'];
+    const priceRows = [['大人', 'a'], ['中人（小学生）', 'm'], ['小人（未就学児）', 'k']].map(d => ({ label: d[0], c1: yen2(v['wd_' + d[1]]), c2: yen2(v['we_' + d[1]]), c3: yen2(v['ss_' + d[1]]) }));
+    const priceNote = '特定料金の適用期間：' + (v.ss_range || '設定なし');
+    const HOL = {"2026-01-01":"元日","2026-01-12":"成人の日","2026-02-11":"建国記念の日","2026-02-23":"天皇誕生日","2026-03-20":"春分の日","2026-04-29":"昭和の日","2026-05-03":"憲法記念日","2026-05-04":"みどりの日","2026-05-05":"こどもの日","2026-05-06":"振替休日","2026-07-20":"海の日","2026-08-11":"山の日","2026-09-21":"敬老の日","2026-09-22":"国民の休日","2026-09-23":"秋分の日","2026-10-12":"スポーツの日","2026-11-03":"文化の日","2026-11-23":"勤労感謝の日","2027-01-01":"元日","2027-01-11":"成人の日","2027-02-11":"建国記念の日","2027-02-23":"天皇誕生日","2027-03-21":"春分の日","2027-03-22":"振替休日","2027-04-29":"昭和の日","2027-05-03":"憲法記念日","2027-05-04":"みどりの日","2027-05-05":"こどもの日","2027-07-19":"海の日","2027-08-11":"山の日","2027-09-20":"敬老の日","2027-09-23":"秋分の日","2027-10-11":"スポーツの日","2027-11-03":"文化の日","2027-11-23":"勤労感謝の日"};
+    const dt = (this.state.date || '2026-12-18').split('-').map(Number), jd = new Date(dt[0], dt[1] - 1, dt[2]), dow = (jd.getDay() + 6) % 7, holName = HOL[this.state.date] || '', hol = !!holName, tmin = this.state.tmin, wd = dow < 5 && !hol, fees = [];
+    const DN = ['月', '火', '水', '木', '金', '土', '日'], cz = v.closed || '', hh = v.hmode === '休み' ? '休み' : (v.hmode === '時間を指定' ? (v.htime || '').trim() : ''), hhTime = /\d{1,2}:\d{2}/.test(hh), holOpen = hol && hhTime, holClosed = hol && !!hh && !hhTime && hh.includes('休'), perDay = v.hdmode === '曜日ごとに設定', hmDay = perDay ? (v['hd' + dow] || '').trim() : '', dayRest = perDay && !holOpen && !/\d{1,2}:\d{2}/.test(hmDay) && (hmDay === '' || hmDay.includes('休')), temp = (v.tempClosed || []).includes(this.state.date || '2026-12-18'), isClosed = temp || holClosed || dayRest || (!holOpen && !cz.includes('なし') && cz.includes(DN[dow]));
+    ['hot', 'low', 'mist'].forEach(k => ['m', 'f'].forEach(g => { if (v[k + '_' + g] && num(v[k + '_p_' + g]) !== '') fees.push(Number(v[k + '_p_' + g])); }));
+    const minFee = fees.length ? Math.min(...fees) : null;
+    const span = s => { const r = /(\d{1,2}):(\d{2})\s*[〜~-]\s*(\d{1,2}):(\d{2})/.exec(s || ''); if (!r) return null; const a = +r[1] * 60 + +r[2]; let b = +r[3] * 60 + +r[4]; if (b <= a) b += 1440; return [a, b]; };
+    const isOpen = s => { const r = span(s); return !!r && tmin >= r[0] && tmin < r[1]; };
+    const hm = holOpen ? hh : (perDay ? hmDay : (wd ? v.hwd : v.hwe));
+    const open = !isClosed && isOpen(hm);
+    const shut = !!this.state.v.shut;
+    const statusLabel = shut ? '閉店' : temp ? '臨時休業' : isClosed ? '本日定休日' : (open ? '本日営業中' : '営業時間外');
+    const statusStyle = 'padding:3px 12px;border-radius:999px;font-size:12px;font-weight:700;' + (open && !shut ? 'background:var(--accent);color:var(--accent-ink)' : 'background:#CBB98F;color:#221F1A');
+    const shown = x => temp ? '臨時休業' : isClosed ? '本日定休日' : (x || '—');
+    const md = d => Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10)), coming = (v.tempClosed || []).filter(d => d >= '2026-12-18').sort();
+    if (coming.length) hoursRows.push({ label: '臨時休業', h: coming.map(md).join('、') });
+    
+    const btn = on => 'min-height:32px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid ' + (on ? '#221F1A' : '#CBB98F') + ';background:' + (on ? '#221F1A;color:#FFF7EF' : '#FFFFFF;color:#221F1A');
+    const quick = { statusLabel, statusStyle, quickDate: dt[1] + '/' + dt[2] + '（' + DN[dow] + (hol ? '・' + holName : '') + '）', quickKind: wd ? '平日' : '土日祝', quickM: shown(hm), quickClosed: v.closed || 'なし',
+      quickPrice: yen2(wd ? v.wd_a : v.we_a), quickSauna: minFee == null ? 'なし' : (minFee === 0 ? '無料' : minFee.toLocaleString('ja-JP') + '円'),
+      dateVal: this.state.date, onDate: e => { if (e.target.value) this.setState({ date: e.target.value }); },
+      prevDay: () => this.setState({ date: this.shift(-1) }), nextDay: () => this.setState({ date: this.shift(1) }),
+      timeBtns: [[360, '6:00'], [720, '12:00'], [1080, '18:00'], [1440, '24:00']].map(d => ({ label: d[1], on: d[0] === tmin, pick: () => this.setState({ tmin: d[0] }), style: btn(d[0] === tmin) })) };
+    return { ...quick, priceHeads, priceRows, priceNote, sauna, loyly, cards, hoursRows, heroTags, accAddr: v.addr, accWalk: (v.station || '') + (num(v.walk) !== '' ? 'から徒歩' + v.walk + '分' : ''),
+      accPark: v.pk_has ? '駐車場' + (num(v.pk_n) !== '' ? v.pk_n + '台' : 'あり') : '駐車場なし', accTel: v.tel };
+  }
+
+  state = { date: '2026-12-18', tmin: 1080, y: 2026, m: 11, selDate: '2026-12-22', selId: 4, v: this.defaults() };
+  cats() {
+    return {
+      sauna: { label: 'サウナ', bg: '#F7DDD6', fg: '#8E2F1C', dot: '#C1442C', bar: '#C1442C' },
+      season: { label: '季節湯', bg: '#D5EBE7', fg: '#13504A', dot: '#1D6660', bar: '#1D6660' },
+      workshop: { label: '体験・講座', bg: '#F5E4C4', fg: '#7A4E0E', dot: '#B8792B', bar: '#8F5A12' },
+      special: { label: '特別営業・催し', bg: '#E6DEEC', fg: '#51405F', dot: '#6C5B7B', bar: '#6C5B7B' }
+    };
+  }
+  newsList() {
+    return (this.state.v.news || [{ date: '2026-12-10', text: '12/30（水）は設備点検のため15時開店になります。' }, { date: '2026-11-24', text: '露天風呂を改修しました。ぜひご利用ください。' }]).filter(n => !n.hidden).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+  }
+  // オーナー画面で登録されたイベントがあれば、それを表示する
+  eventList() {
+    const list = this.state.v.events, temps = this.state.v.tempClosed || [];
+    const md = d => Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10));
+    const mark = l => l.map(e => { const hit = temps.filter(d => d >= e.date && d <= (e.end || e.date)); return hit.length ? { ...e, title: '【' + (e.end && e.end !== e.date ? hit.map(md).join('、') + 'は' : '') + '臨時休業】' + e.title } : e; });
+    if (!list) return mark(this.seed());
+    return mark(list.filter(e => e.status !== 'draft' && !e.opsHidden).map(e => ({ id: e.id, date: e.date, end: e.endDate || e.date, start: e.start, endT: e.end, cat: e.cat, title: e.title, fee: e.fee, resv: e.resv ? (e.note || '要予約') : '', detail: e.detail, status: e.status })));
+  }
+  seed() {
+    const e = (id, date, end, start, endT, cat, title, fee, resv, detail) => ({ id, date, end: end || date, start, endT, cat, title, fee, resv, detail, status: 'published' });
+    return [
+      e(1, '2026-11-28', '2026-11-30', '10:00', '16:00', 'season', '紅葉の薬湯', '入浴料のみ', '', '3日間、紅葉をイメージした薬湯をご用意します。'),
+      e(2, '2026-12-06', '', '19:00', '21:00', 'sauna', '薪サウナ ロウリュ特別デー', '入浴料のみ', '', '薪サウナで、1時間ごとにスタッフがロウリュを行います。'),
+      e(3, '2026-12-13', '', '14:00', '15:30', 'workshop', '初心者向けサウナ講座', '500円（入浴料別）', '定員10名・番台で受付', 'サウナの入り方と水風呂の作法をスタッフが解説します。タオルと飲み物をお持ちください。'),
+      e(4, '2026-12-22', '', '', '', 'season', '冬至の柚子湯', '入浴料のみ', '', '終日、柚子をたっぷり浮かべた柚子湯をお楽しみいただけます。'),
+      e(5, '2026-12-29', '2027-01-03', '14:00', '22:00', 'special', '年末年始特別営業', '入浴料のみ', '', '年末年始は毎日14時から22時まで営業します。'),
+      e(6, '2027-01-01', '', '08:00', '20:00', 'special', '初風呂（元日は朝8時から）', '入浴料のみ', '', '元日は朝8時から営業します。')
+    ];
+  }
+  key(y, m, d) { return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+  md(k) { return Number(k.slice(5, 7)) + '月' + Number(k.slice(8, 10)) + '日'; }
+  when(e) {
+    const dow = ['日', '月', '火', '水', '木', '金', '土'], w = k => '（' + dow[new Date(k + 'T00:00:00').getDay()] + '）';
+    const t = e.start ? e.start + '〜' + e.endT : '終日';
+    if (e.end === e.date) return this.md(e.date) + w(e.date) + ' ' + t;
+    return this.md(e.date) + w(e.date) + '〜' + this.md(e.end) + w(e.end) + ' ' + t + (e.start ? '（毎日）' : '');
+  }
+  renderVals() {
+    this.wireFac(); const eq = this.equipView(this.state.v); eq.isSuper = this.state.v.category === 'スーパー銭湯';
+    const phs = this.state.v.photos || [], si = Math.min(this.state.sp || 0, Math.max(0, phs.length - 1));
+    eq.hasPhotos = phs.length > 0; eq.noPhotos = phs.length === 0; eq.photoMainName = phs.length ? phs[si].name : ''; eq.photoMainBg = phs.length ? phs[si].c : '#EFE5D2';
+    eq.photoThumbs = phs.map((p, i) => ({ name: p.name, on: i === si, pick: () => this.setState({ sp: i }),
+      style: 'width:72px;height:56px;border-radius:10px;font-size:12px;font-weight:700;color:#5B5648;background:' + p.c + ';border:' + (i === si ? '3px solid var(--accent)' : '1px solid #E1D5B8') }));
+    const s = this.state, cats = this.cats(), all = this.eventList(), TODAY = '2026-12-18', MAXL = 3;
+    const accent = this.props.accentColor ?? '#E66B5B';
+    const accentInk = accent === '#2B72A1' ? '#FFFFFF' : '#2B1B12';
+    const dow = ['日', '月', '火', '水', '木', '金', '土'];
+    const first = new Date(s.y, s.m, 1).getDay(), dim = new Date(s.y, s.m + 1, 0).getDate();
+    const mFirst = this.key(s.y, s.m, 1), mLast = this.key(s.y, s.m, dim);
+    const nW = Math.ceil((first + dim) / 7), weeks = [];
+    for (let w = 0; w < nW; w++) {
+      const dayNums = [];
+      for (let c = 0; c < 7; c++) { const dn = w * 7 + c - first + 1; dayNums.push(dn >= 1 && dn <= dim ? dn : null); }
+      const inM = dayNums.filter(x => x), wFirst = this.key(s.y, s.m, inM[0]), wLast = this.key(s.y, s.m, inM[inM.length - 1]);
+      const colOf = k => (first + Number(k.slice(8, 10)) - 1) % 7;
+      const segs = all.filter(e => e.end >= wFirst && e.date <= wLast).map(e => {
+        const sk = e.date > wFirst ? e.date : wFirst, ek = e.end < wLast ? e.end : wLast;
+        return { e, sc: colOf(sk), ec: colOf(ek), contL: e.date < sk, contR: e.end > ek };
+      }).sort((a, b) => a.sc - b.sc || (b.ec - b.sc) - (a.ec - a.sc) || a.e.id - b.e.id);
+      const laneEnd = [];
+      segs.forEach(g => { let l = 0; while (laneEnd[l] !== undefined && laneEnd[l] >= g.sc) l++; laneEnd[l] = g.ec; g.lane = l; });
+      const hidden = [0, 0, 0, 0, 0, 0, 0]; let maxLane = -1;
+      segs.forEach(g => { if (g.lane >= MAXL) { for (let c = g.sc; c <= g.ec; c++) hidden[c]++; } else if (g.lane > maxLane) maxLane = g.lane; });
+      const anyHidden = hidden.some(x => x > 0), lanes = maxLane + 1;
+      const h = Math.max(56, 30 + lanes * 32 + (anyHidden ? 20 : 0) + 4);
+      const cells = dayNums.map((dn, c) => {
+        if (!dn) return { blank: true, real: false, blankStyle: 'min-height:' + h + 'px' };
+        const k = this.key(s.y, s.m, dn), sel = s.selDate === k, today = k === TODAY, n = all.filter(e => e.date <= k && e.end >= k).length;
+        return {
+          blank: false, real: true, day: dn, hasMore: hidden[c] > 0, more: hidden[c],
+          aria: (s.m + 1) + '月' + dn + '日' + (n ? '、イベント' + n + '件' : ''),
+          style: 'min-height:' + h + 'px;box-sizing:border-box;padding:3px;display:flex;flex-direction:column;gap:2px;border-radius:8px;min-width:0;border:' + (sel ? '2px solid ' + accent : '1px solid #E1D5B8') + ';background:' + (sel ? '#FFF7EF' : '#FFFFFF'),
+          dayStyle: 'width:22px;height:22px;padding:0;border-radius:50%;border:0;font-size:12px;font-weight:700;align-self:flex-start;background:' + (today ? accent : 'transparent') + ';color:' + (today ? accentInk : '#221F1A'),
+          pick: () => { const ev = all.find(e => e.date <= k && e.end >= k); this.setState({ selDate: k, selId: ev ? ev.id : null }); }
+        };
+      });
+      const bars = segs.filter(g => g.lane < MAXL).map(g => {
+        const e = g.e, cc = cats[e.cat], cx = e.status === 'cancelled';
+        const r = (g.contL ? '0' : '4px') + ' ' + (g.contR ? '0' : '4px') + ' ' + (g.contR ? '0' : '4px') + ' ' + (g.contL ? '0' : '4px');
+        const ml = g.contL ? 0 : 2, mr = g.contR ? 0 : 2;
+        return {
+          label: e.title, time: '', catLabel: cc.label,
+          catStyle: 'display:inline-block;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;background:' + cc.bg + ';color:' + cc.fg,
+          when: this.when(e), fee: e.fee, resv: e.resv ? '予約制（' + e.resv + '）' : '予約不要', detail: e.detail,
+          tipStyle: 'position:absolute;z-index:30;width:270px;box-sizing:border-box;padding:14px;border-radius:12px;background:#FFFFFF;color:#221F1A;border:1px solid #CBB98F;box-shadow:0 10px 28px rgba(34,31,26,.22);text-align:left;white-space:normal;font-weight:400;' + (g.sc >= 4 ? 'right:0;' : 'left:0;') + (w >= 3 ? 'bottom:calc(100% + 6px);' : 'top:calc(100% + 6px);'),
+          style: 'grid-column:' + (g.sc + 1) + ' / ' + (g.ec + 2) + ';grid-row:' + (g.lane + 1) + ';position:relative;display:flex;align-items:center;height:30px;box-sizing:border-box;padding:1px 3px;margin:0 ' + mr + 'px 0 ' + ml + 'px;border:' + (cx ? '1px dashed ' + cc.bar : '0') + ';border-radius:' + r + ';font-size:10px;font-weight:500;text-align:left;min-width:0;background:' + (cx ? '#FFFFFF' : cc.bar) + ';color:' + (cx ? cc.fg : '#FFFFFF') + ';outline:' + (s.selId === e.id ? '2px solid #221F1A' : 'none') + ';outline-offset:1px' + (cx ? ';text-decoration:line-through' : ''),
+          pick: () => this.setState({ selDate: e.date >= mFirst ? e.date : mFirst, selId: e.id })
+        };
+      });
+      weeks.push({ cells, bars });
+    }
+    const ev = all.find(e => e.id === s.selId);
+    const hasEvent = !!ev && ev.date <= s.selDate && ev.end >= s.selDate;
+    let evView = {};
+    if (hasEvent) {
+      const c = cats[ev.cat];
+      evView = { title: ev.title, catLabel: c.label, cancelled: ev.status === 'cancelled',
+        catStyle: 'padding:3px 12px;border-radius:999px;font-size:12px;font-weight:700;background:' + c.bg + ';color:' + c.fg,
+        when: this.when(ev), fee: ev.fee, resv: ev.resv ? '予約制（' + ev.resv + '）' : '予約不要', detail: ev.detail };
+    }
+    const list = all.filter(e => e.end >= mFirst && e.date <= mLast).map(e => {
+      const c = cats[e.cat], on = e.id === s.selId;
+      const d1 = new Date(e.date + 'T00:00:00'), d2 = new Date(e.end + 'T00:00:00');
+      const lbl = (d1.getMonth() + 1) + '/' + d1.getDate() + (e.end !== e.date ? '〜' + (d2.getMonth() + 1) + '/' + d2.getDate() : '（' + dow[d1.getDay()] + '）');
+      return { title: e.title, catLabel: c.label, date: lbl,
+        catStyle: 'flex:none;padding:3px 12px;border-radius:999px;font-size:12px;font-weight:700;background:' + c.bg + ';color:' + c.fg,
+        style: 'display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:0 20px;border:0;border-bottom:1px solid #E1D5B8;text-align:left;font-size:15px;color:#221F1A;background:' + (on ? '#F7F1E6' : '#FFFFFF'),
+        pick: () => this.setState({ selDate: e.date >= mFirst ? e.date : mFirst, selId: e.id }) };
+    });
+    const go = delta => { let m = s.m + delta, y = s.y; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } this.setState({ y, m, selDate: '', selId: null }); };
+    const sd = s.selDate ? new Date(s.selDate + 'T00:00:00') : null;
+    return {
+      storeTabs: [['umenoyu', '梅の湯'], ['matsunoyu', '松の湯'], ['takenoyu', '竹の湯']].map(x => { const on = (this.state.show || 'umenoyu') === x[0]; return { name: x[1], pick: () => this.pick(x[0]), style: 'min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #CBB98F;font-size:12px;font-weight:700;' + (on ? 'background:#FFF7EF;color:#221F1A' : 'background:transparent;color:#FFF7EF') }; }),
+      telHref: 'tel:' + String(this.state.v.tel || '').replace(/-/g, ''), telText: this.state.v.tel || '—', isShut: !!this.state.v.shut, unchecked: this.state.v.confirmed === false || !!this.state.limited, pubName: this.state.v.name, pubIntro: this.state.limited ? '' : this.state.v.intro, full: !this.state.limited, pubAddr: this.state.v.addr, pubWalk: this.state.v.walk, newsList: this.newsList(), hasNews: !this.state.limited && this.newsList().length > 0,
+      ...eq, accent, accentInk, dows: dow, weeks, hasEvent, noEvent: !hasEvent, ev: evView, list, listEmpty: list.length === 0,
+      monthLabel: s.y + '年' + (s.m + 1) + '月', monthShort: (s.m + 1) + '月',
+      selLabel: sd ? (sd.getMonth() + 1) + '月' + sd.getDate() + '日（' + dow[sd.getDay()] + '）' : '日付を選んでください',
+      legend: Object.keys(cats).map(k => ({ label: cats[k].label, dot: 'width:10px;height:10px;border-radius:50%;background:' + cats[k].dot })),
+      prev: () => go(-1), next: () => go(1)
+    };
+  }
+}
+</script>
+</body>
+</html>
