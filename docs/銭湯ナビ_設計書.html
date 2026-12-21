@@ -1263,7 +1263,7 @@
   <section>
     <div class="eyebrow">検索サイト設計</div>
     <h2>都道府県から掘り下げる — サイトの主役の導線</h2>
-    <p class="lead">「都道府県 → 銭湯一覧 → 詳細ページ」の導線（市区町村ページは設けない）。URLは <code>/</code>（位置情報から決めた都道府県のページ。位置情報が取れない場合は全国の都道府県一覧）、<code>/all</code>（全国の都道府県一覧）、<code>/{都道府県}</code>、<code>/sento/{id}</code> の階層にして、SEOの評価を各階層ページに集める。PC版とモバイル版をモックアップに用意（検索サイト（PC）／（モバイル））。</p>
+    <p class="lead">「都道府県 → 銭湯一覧 → 詳細ページ」の導線（市区町村ページは設けない）。URLは <code>/</code>（位置情報から決めた都道府県のページ。位置情報が取れない場合は全国の都道府県一覧）、<code>/all</code>（全国の都道府県一覧）、<code>/{都道府県}</code>（ローマ字。例：<code>/kanagawa</code>）、<code>/sento/{id}</code> の階層にして、SEOの評価を各階層ページに集める。PC版とモバイル版をモックアップに用意（検索サイト（PC）／（モバイル））。</p>
     <div class="tablewrap">
       <table>
         <thead><tr><th>画面</th><th>表示内容</th><th>元データ</th></tr></thead>
@@ -1424,7 +1424,7 @@
     <div class="grid2">
       <div class="card">
         <h3>検索サイト本体</h3>
-        <p>Cloudflare Workers でサーバー側描画（SSR）する。都道府県ページのSEO評価が生命線なので、各ページはHTMLとして返し、一覧の結果はキャッシュする。フレームワークは Workers で動くもの（Hono、Astro 等）から選ぶ。地図は OpenStreetMap + MapLibre GL でコストを抑える。</p>
+        <p>Cloudflare Workers でサーバー側描画（SSR）する。都道府県ページのSEO評価が生命線なので、各ページはHTMLとして返し、一覧の結果はキャッシュする（D1の読み取り結果を最長60秒。一覧への反映は最長1分遅れる）。フレームワークは Workers で動くもの（Hono、Astro 等）から選ぶ。地図は OpenStreetMap + MapLibre GL でコストを抑える。</p>
       </div>
       <div class="card">
         <h3>データベース</h3>

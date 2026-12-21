@@ -3,6 +3,7 @@ import { raw } from 'hono/html';
 import { isHolidayKind, judge, rangeOf, weekdayOf, type Clock, type HoursInput, type Range, type Status } from '../lib/hours';
 import type { Row, SentoData } from '../lib/sento';
 import { Calendar, DOW, md, withClosures } from './calendar';
+import { JsonLd } from './jsonld';
 import { CSS, THEMES } from './style';
 
 const STATUS: Record<Status, string> = { open: '本日営業中', outside: '営業時間外', closed: '本日定休日', temporary: '臨時休業' };
@@ -33,7 +34,7 @@ function hoursTable(d: SentoData): [string, string][] {
   return rows;
 }
 
-export const SentoPage: FC<{ data: SentoData; clock: Clock; month: string }> = ({ data: d, clock, month }) => {
+export const SentoPage: FC<{ data: SentoData; clock: Clock; month: string; origin: string }> = ({ data: d, clock, month, origin }) => {
   const s = d.sento;
   const theme = THEMES[s.theme_color];
   const input: HoursInput = { rows: d.hours, mode: s.hours_mode, holidays: d.holidays, temporaryClosures: new Set(d.closures) };
@@ -77,12 +78,27 @@ export const SentoPage: FC<{ data: SentoData; clock: Clock; month: string }> = (
   const statusBadge = <span class={status === 'open' && !shut ? 'status open' : 'status'}>{shut ? '閉店' : STATUS[status]}</span>;
   const todayText = status === 'temporary' ? '臨時休業' : today ? hm(today) : '本日定休日';
 
+  const url = `${origin}/sento/${encodeURIComponent(s.id)}`;
+  // 今日以降の公開中・中止のイベント（schema.org Event）
+  const eventData = d.events
+    .filter((e) => (e.event_end_date ?? e.event_date) >= clock.date)
+    .map((e) => ({
+      '@context': 'https://schema.org', '@type': 'Event', name: e.title,
+      startDate: e.start_time ? `${e.event_date}T${e.start_time}:00+09:00` : e.event_date,
+      endDate: e.event_end_date ?? e.event_date,
+      eventStatus: e.status === 'cancelled' ? 'https://schema.org/EventCancelled' : 'https://schema.org/EventScheduled',
+      location: { '@type': 'Place', name: s.name, address: s.address },
+      description: e.detail ?? undefined, url,
+    }));
+
   return (
     <html lang="ja">
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{s.name}｜銭湯ナビ（仮）</title>
+        <link rel="canonical" href={url} />
+        {eventData.length ? <JsonLd data={eventData} /> : null}
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" />
         <style>{raw(`:root{--accent:${theme.accent};--accent-ink:${theme.ink}}${CSS}`)}</style>
       </head>
