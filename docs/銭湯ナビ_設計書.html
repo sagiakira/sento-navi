@@ -917,6 +917,7 @@
           <tr><td class="strong">hp_plan_status</td><td class="mono">text</td><td>CHECK IN ('none','contracted') DEFAULT 'none'。商流管理用</td></tr>
           <tr><td class="strong">owner_confirmed_at</td><td class="mono">timestamptz</td><td>オーナーが内容を確認した日時。NULLは未確認</td></tr>
           <tr><td class="strong">theme_color</td><td class="mono">text</td><td>CHECK IN ('beni','fuji','hinoki') DEFAULT 'beni'。メインカラー（湯あがりべに／富士あお／ヒノキいろ）。承認されたオーナーが変更可（契約の有無を問わない）</td></tr>
+          <tr><td class="strong">hours_mode</td><td class="mono">text</td><td>CHECK IN ('grouped','daily') DEFAULT 'grouped'。営業時間の入力方法（grouped＝平日／土日祝でまとめる、daily＝曜日ごと）。公開ページの営業時間の行数と、祝日に使う時間を決める</td></tr>
           <tr><td>official_url / sns_url</td><td class="mono">text</td><td class="opt"></td></tr>
           <tr><td class="strong">data_source</td><td class="mono">text</td><td>NOT NULL</td></tr>
           <tr><td class="strong">last_verified_at</td><td class="mono">date</td><td>NOT NULL</td></tr>
@@ -934,7 +935,7 @@
           <tr><td>　sento_id</td><td class="mono">uuid</td><td>FK → sento, NOT NULL</td></tr>
           <tr><td>　weekday</td><td class="mono">smallint</td><td>CHECK BETWEEN 0 AND 7。0=日〜6=土、7=祝日。画面では「平日（月〜金）／土日祝でまとめる」か「曜日ごとに設定」を選んで入力し、まとめた場合は保存時に曜日ごとの行へ展開。休みの曜日は is_closed=true。7（祝日）の行は、祝日・振替休日にだけ曜日の行より優先して使う</td></tr>
           <tr><td>　open_time / close_time</td><td class="mono">time</td><td></td></tr>
-          <tr><td>　is_closed</td><td class="mono">boolean</td><td>is_closed=true は終日休み。祝日の行（weekday=7）が無い店は、祝日も曜日どおりに営業／休みを判定する。UNIQUE(sento_id, weekday)。男湯・女湯共通のため性別の列は持たない</td></tr>
+          <tr><td>　is_closed</td><td class="mono">boolean</td><td>is_closed=true は終日休み。祝日の行（weekday=7）が無い店は、祝日も曜日どおりに営業／休みを判定する（営業する日の時間は、sento.hours_mode が grouped の店は土日祝の時間）。閉店が開店以前の時刻、または24時を超える時刻なら翌日とみなし、前日の営業が続いている間は、今日が定休日でも営業中とする（今日が臨時休業、または前日が臨時休業の場合を除く）。UNIQUE(sento_id, weekday)。男湯・女湯共通のため性別の列は持たない</td></tr>
           <tr><td class="strong">sauna_facilities / cold_bath_facilities</td><td></td><td class="opt">男女別。構造は同一で2テーブルに分割</td></tr>
           <tr><td>　sento_id / gender</td><td class="mono">uuid / text</td><td>UNIQUE(sento_id, gender)（サウナは UNIQUE(sento_id, gender, sauna_type)）</td></tr>
           <tr><td>　has_sauna, sauna_type（hot／low／mist）, temperature_c, capacity, extra_fee, has_loyly, loyly_schedule</td><td class="mono">各種</td><td class="opt">sauna_facilities側のみ</td></tr>

@@ -7,6 +7,8 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "sento-navi-dev", "database_id": "local-dev", "migrations_dir": "migrations" }
   ],
+  // 開発用だけの設定（env.production には引き継がれない）
+  "vars": { "ALLOW_DEBUG_CLOCK": "1" },
   "env": {
     // 本番用。database_id は `npx wrangler d1 create sento-navi` の結果に書き換える
     "production": {

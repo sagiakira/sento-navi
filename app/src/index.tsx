@@ -1,7 +1,10 @@
 import { Hono } from 'hono';
 import type { FC } from 'hono/jsx';
+import { jstClock, type Clock } from './lib/hours';
+import { loadSento } from './lib/sento';
+import { SentoPage } from './views/SentoPage';
 
-type Env = { Bindings: { DB: D1Database } };
+type Env = { Bindings: { DB: D1Database; ALLOW_DEBUG_CLOCK?: string } };
 type Prefecture = { id: number; name: string; is_published: number; sento_count: number };
 
 const app = new Hono<Env>();
@@ -41,6 +44,17 @@ app.get('/', async (c) => {
       ORDER BY p.id`,
   ).all<Prefecture>();
   return c.html(<Page prefectures={results} />);
+});
+
+app.get('/sento/:id', async (c) => {
+  // 開発時だけ ?at=2026-12-18T18:00 で日時（日本時間）を指定できる
+  const at = c.env.ALLOW_DEBUG_CLOCK === '1' ? /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(c.req.query('at') ?? '') : null;
+  const clock: Clock = at ? { date: at[1]!, minutes: Number(at[2]) * 60 + Number(at[3]) } : jstClock(new Date());
+  const data = await loadSento(c.env.DB, c.req.param('id'), clock.date);
+  if (!data) return c.text('ページが見つかりません', 404);
+  const asked = c.req.query('month') ?? '';
+  const month = /^20\d{2}-(0[1-9]|1[0-2])$/.test(asked) ? asked : clock.date.slice(0, 7);
+  return c.html(<SentoPage data={data} clock={clock} month={month} />);
 });
 
 export default app;

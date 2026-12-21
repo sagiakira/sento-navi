@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "db:migrate": "wrangler d1 migrations apply DB --local",
-    "db:reset": "node scripts/reset-db.mjs && npm run db:migrate",
+    "db:seed": "wrangler d1 execute DB --local --file=seed/sample.sql",
+    "db:reset": "node scripts/reset-db.mjs && npm run db:migrate && npm run db:seed",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm test",

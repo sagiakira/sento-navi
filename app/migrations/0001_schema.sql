@@ -58,6 +58,7 @@ CREATE TABLE sento (
   established_year INTEGER,
   category TEXT NOT NULL DEFAULT 'sento' CHECK (category IN ('sento','super_sento')),
   operator_type TEXT NOT NULL DEFAULT 'private' CHECK (operator_type IN ('private','public')),
+  hours_mode TEXT NOT NULL DEFAULT 'grouped' CHECK (hours_mode IN ('grouped','daily')),
   adult_price INTEGER,
   sauna_extra_fee INTEGER,
   closed_days TEXT,
