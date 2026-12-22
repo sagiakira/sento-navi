@@ -32,7 +32,7 @@ const Layout: FC<PropsWithChildren<{ title: string; description: string; canonic
     <body>
       <header><div class="wrap"><a class="logo" href="/">銭湯ナビ<small>街の銭湯を探す</small></a></div></header>
       {p.children}
-      <footer class="wrap">© {SITE}</footer>
+      <footer class="wrap">© {SITE}<br />位置情報：<a href="https://www.gsi.go.jp/" rel="noopener noreferrer" target="_blank">国土地理院</a>の住所検索をもとに作成</footer>
     </body>
   </html>
 );

@@ -265,6 +265,7 @@ export const SentoPage: FC<{ data: SentoData; clock: Clock; month: string; origi
         </main>
         <footer>
           © 銭湯ナビ（仮）<br />
+          位置情報：<a href="https://www.gsi.go.jp/" rel="noopener noreferrer" target="_blank">国土地理院</a>の住所検索をもとに作成<br />
           <a href={`/claim/${encodeURIComponent(s.id)}`}>オーナーの方へ（このお店の情報を編集する）</a>
         </footer>
         <script>{raw(`document.addEventListener('click', function (e) {
