@@ -10,11 +10,14 @@
   // 写真と本人確認資料の保管先（公開の配信はせず、Worker を通して返す）
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "sento-navi-dev" }],
   // 開発用だけの設定（env.production には引き継がれない）
-  "vars": { "ALLOW_DEBUG_CLOCK": "1", "DEV_SHOW_CODE": "1" },
+  "vars": { "ALLOW_DEBUG_CLOCK": "1", "DEV_SHOW_CODE": "1", "PAYMENT_PROVIDER": "fake", "NOTIFIER": "fake" },
+  // 請求と予告の定期実行（10分おき）。本番にも同じものを置く
+  "triggers": { "crons": ["*/10 * * * *"] },
   "env": {
     // 本番用。database_id は `npx wrangler d1 create sento-navi` の結果に書き換える
     "production": {
       "name": "sento-navi",
+      "triggers": { "crons": ["*/10 * * * *"] },
       "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "sento-navi" }],
       "d1_databases": [
         { "binding": "DB", "database_name": "sento-navi", "database_id": "REPLACE_WITH_DATABASE_ID", "migrations_dir": "migrations" }

@@ -1,6 +1,9 @@
 import { Hono, type Context } from 'hono';
 import { admin } from './admin/app';
 import { claim } from './claim';
+import { legal } from './legal';
+import { runBilling, sendNotices } from './lib/billing';
+import { getNotifier, getProvider } from './lib/pay';
 import { owner } from './owner/app';
 import { LIST_TTL_SECONDS, cached } from './lib/cache';
 import { jstClock, weekdayOf, type Clock } from './lib/hours';
@@ -11,7 +14,7 @@ import { loadSento } from './lib/sento';
 import { SentoPage } from './views/SentoPage';
 import { PrefPage, TopPage } from './views/search';
 
-type Env = { Bindings: { DB: D1Database; BUCKET: R2Bucket; ALLOW_DEBUG_CLOCK?: string; DEV_SHOW_CODE?: string } };
+type Env = { Bindings: { DB: D1Database; BUCKET: R2Bucket; PAYMENT_PROVIDER?: string; NOTIFIER?: string; ALLOW_DEBUG_CLOCK?: string; DEV_SHOW_CODE?: string } };
 
 const app = new Hono<Env>();
 const originOf = (c: Context<Env>) => new URL(c.req.url).origin;
@@ -28,6 +31,25 @@ const prefectures = (c: Context<Env>) => cached('prefectures', () => loadPrefect
 app.route('/admin', admin);
 app.route('/owner', owner);
 app.route('/claim', claim);
+app.route('/legal', legal);
+
+// 開発用のカード登録の画面（決済事業者が決まるまでの代わり。PAYMENT_PROVIDER=fake のときだけ）
+app.get('/pay/fake/card', (c) => {
+  if (c.env.PAYMENT_PROVIDER !== 'fake') return c.text('ページが見つかりません', 404);
+  const ref = c.req.query('ref') ?? '';
+  const back = c.req.query('return') ?? '';
+  if (new URL(back, originOf(c)).origin !== originOf(c)) return c.text('戻り先が正しくありません', 400);
+  const link = (kind: 'ok' | 'ng') => `${back}?ref=${encodeURIComponent(ref)}&customer=fake_${kind}_${crypto.randomUUID()}`;
+  return c.html(
+    <html lang="ja"><head><meta charset="utf-8" /><meta name="robots" content="noindex" /><title>カード登録（開発用）</title></head>
+      <body style="font:17px sans-serif;max-width:520px;margin:24px auto;padding:0 16px">
+        <h1>カード登録（開発用の画面）</h1>
+        <p>本物の決済事業者の画面の代わりです。カード番号は入力しません。</p>
+        <p><a href={link('ok')} style="display:block;padding:16px;background:#221F1A;color:#fff;text-align:center;border-radius:10px;text-decoration:none">支払いに成功するカードを登録する</a></p>
+        <p><a href={link('ng')} style="display:block;padding:16px;border:1px solid #221F1A;text-align:center;border-radius:10px;text-decoration:none">支払いに失敗するカードを登録する</a></p>
+      </body></html>,
+  );
+});
 
 // 写真の配信。DB に行がある写真だけを返す（本人確認の資料はここからは読めない）
 app.get('/files/photos/:sid/:id', async (c) => {
@@ -90,4 +112,11 @@ app.get('/:slug', async (c) => {
   return c.html(<PrefPage pref={pref} cards={data ? toCards(data, clock) : []} origin={originOf(c)} dateLabel={dateLabel} />);
 });
 
-export default app;
+/** 定期実行（wrangler.jsonc の triggers）：解約日・請求日の処理と、料金の予告 */
+export async function scheduled(env: Env['Bindings']) {
+  const today = jstClock(new Date()).date;
+  await runBilling(env.DB, getProvider(env), today);
+  await sendNotices(env.DB, getNotifier(env), today);
+}
+
+export default Object.assign(app, { scheduled: (_event: unknown, env: Env['Bindings']) => scheduled(env) });

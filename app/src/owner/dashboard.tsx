@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { all, save, snapshot } from '../admin/data';
 import { form } from '../admin/ui';
 import { addDays, jstClock, judge, type Clock, type HoursRow } from '../lib/hours';
+import { APPLY_OPEN_DAYS, daysBetween } from '../lib/billing';
 import { Page, type Ctx, type OwnerEnv, type Store } from './ui';
 
 export const dashboard = new Hono<OwnerEnv>();
@@ -14,11 +15,18 @@ export function clockOf(c: Ctx): Clock {
 
 /** 2年目以降で有効な契約がなければ、基本の掲載だけ */
 export async function contractState(db: D1Database, sentoId: string, today: string) {
-  const [settings] = await all<{ paid_start_date: string }>(db, 'SELECT paid_start_date FROM service_settings WHERE id = 1');
-  const [contract] = await all(db, `SELECT 1 AS active FROM contracts WHERE sento_id = ? AND status = 'active'`, sentoId);
-  const limited = !!settings && today >= settings.paid_start_date && !contract;
-  const freeDays = settings && today < settings.paid_start_date ? Math.round((Date.parse(settings.paid_start_date) - Date.parse(today)) / 86_400_000) : null;
-  return { limited, freeDays, started: !!settings, contracted: !!contract };
+  const [settings] = await all<{ paid_start_date: string; monthly_price: number }>(db, 'SELECT paid_start_date, monthly_price FROM service_settings WHERE id = 1');
+  const [contract] = await all<{ status: string; cancel_scheduled_date: string | null; next_billing_date: string | null }>(db,
+    `SELECT status, cancel_scheduled_date, next_billing_date FROM contracts WHERE sento_id = ? AND status IN ('active','past_due') ORDER BY status LIMIT 1`, sentoId);
+  const active = contract?.status === 'active';
+  const limited = !!settings && today >= settings.paid_start_date && !active;
+  const freeDays = settings && today < settings.paid_start_date ? daysBetween(today, settings.paid_start_date) : null;
+  return {
+    limited, freeDays, started: !!settings, contracted: active, pastDue: contract?.status === 'past_due',
+    cancelOn: contract?.cancel_scheduled_date ?? null, nextBilling: contract?.next_billing_date ?? null,
+    paidStart: settings?.paid_start_date ?? null, price: settings?.monthly_price ?? null,
+    canApply: !!settings && freeDays !== null ? freeDays <= APPLY_OPEN_DAYS : !!settings,
+  };
 }
 
 /** お知らせの見出しにある「12/30」のような日付が、過ぎているか */
@@ -127,6 +135,8 @@ dashboard.get('/', async (c) => {
             <button class="primary big">内容に間違いはありません</button>
           </form>
         ) : null}
+        {contract.pastDue ? <p class="ng">支払いに失敗しています。<a href={`${base}/contract`}>契約・請求</a>で支払い方法を変えてください。それまでは基本の掲載だけになります。</p> : null}
+        {contract.cancelOn ? <p class="warn">解約の予定です。{contract.cancelOn} に契約が終わります。<a href={`${base}/contract`}>契約・請求</a>で取り消せます。</p> : null}
         {contract.limited ? <p class="muted">確認した後も、契約するまでは公開ページの「お店の確認前の情報です」の表示が残ります。</p> : null}
         <p><a href={`/sento/${s.id}`} target="_blank">公開ページを開いて確かめる</a></p>
       </div>
@@ -160,7 +170,8 @@ dashboard.get('/', async (c) => {
 
       <div class="box">
         <h2>契約の状況</h2>
-        {!contract.started ? <p>無料期間です。</p> : contract.freeDays != null ? <p>無料期間は、あと{contract.freeDays}日です。</p> : <p>{contract.contracted ? '契約中です。' : '契約していません。'}</p>}
+        {!contract.started ? <p>無料期間です。</p> : contract.freeDays != null ? <p>無料期間は、あと{contract.freeDays}日です（{contract.paidStart}まで）。{contract.canApply ? '申し込みを受け付けています。' : ''}</p> : <p>{contract.contracted ? `契約中です。次の請求日は${contract.nextBilling}です。` : contract.pastDue ? '支払いに失敗しています。' : '契約していません。'}</p>}
+        <p><a class="button" href={`${base}/contract`}>契約・請求を見る</a></p>
       </div>
     </Page>,
   );

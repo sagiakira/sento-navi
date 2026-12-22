@@ -7,8 +7,8 @@ const addSento = (db: ReturnType<typeof createDb>, id: string, status = 'pending
               VALUES (?, 14, '梅の湯', 'うめのゆ', '横浜市中区', ?, '現地取材', '2026-12-01')`).run(id, status);
 
 describe('マイグレーション', () => {
-  it('33テーブルができる（notification_logs と pr_slots は後の段階で追加）', () => {
-    expect(count(createDb(), `SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`)).toBe(33);
+  it('36テーブルができる（pr_slots は後の段階で追加）', () => {
+    expect(count(createDb(), `SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`)).toBe(36);
   });
 
   it('マスタの初期データが入る', () => {

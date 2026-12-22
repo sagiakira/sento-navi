@@ -8,6 +8,7 @@ import { FacilityFields, HoursForm, PriceFields, parseFacility, parseHours, pars
 import { BASIC, labelOf, parseField, type Value, type Values } from '../admin/fields';
 import { Input, form, type Form } from '../admin/ui';
 import { content } from './content';
+import { contract } from './contract';
 import { dashboard } from './dashboard';
 import { Page, UNSAVED_SCRIPT, type Ctx, type OwnerEnv, type Store } from './ui';
 
@@ -217,4 +218,5 @@ store.post('/facility', async (c) => {
 
 store.route('/', dashboard);
 store.route('/', content);
+store.route('/', contract);
 owner.route('/s/:sid', store);

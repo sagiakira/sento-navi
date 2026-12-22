@@ -5,7 +5,7 @@ import type { Staff } from './auth';
 import type { Field, Value } from './fields';
 
 export type AdminEnv = {
-  Bindings: { DB: D1Database; DEV_SHOW_CODE?: string; BUCKET: R2Bucket };
+  Bindings: { DB: D1Database; DEV_SHOW_CODE?: string; BUCKET: R2Bucket; PAYMENT_PROVIDER?: string; NOTIFIER?: string; ALLOW_DEBUG_CLOCK?: string };
   Variables: { staff: Staff };
 };
 export type Ctx = Context<AdminEnv>;
@@ -50,6 +50,8 @@ th{background:#EFE9DA;white-space:nowrap}
 `;
 
 const NAV = [['stores', '銭湯一覧'], ['claims', 'オーナー申請'], ['logs', '更新情報'], ['import', 'データ取り込み'], ['master', 'マスタ管理'], ['accounts', 'アカウント']] as const;
+// 契約と請求は管理者だけ
+const ADMIN_NAV = [['contracts', '契約・請求'], ['pricing', '料金設定'], ['groups', 'グループ'], ['billing-notices', '料金の予告']] as const;
 
 export const Page: FC<PropsWithChildren<{ title: string; staff?: Staff; current?: string; ok?: string | undefined; error?: string | undefined }>> = (p) => (
   <html lang="ja">
@@ -65,7 +67,7 @@ export const Page: FC<PropsWithChildren<{ title: string; staff?: Staff; current?
         <b>銭湯ナビ 運営</b>
         {p.staff ? (
           <>
-            {NAV.filter(([k]) => k !== 'accounts' || p.staff!.role === 'admin').map(([k, label]) => (
+            {[...NAV, ...(p.staff.role === 'admin' ? ADMIN_NAV : [])].filter(([k]) => k !== 'accounts' || p.staff!.role === 'admin').map(([k, label]) => (
               <a href={`/admin/${k}`} aria-current={p.current === k ? 'page' : undefined}>{label}</a>
             ))}
             <form method="post" action="/admin/logout">

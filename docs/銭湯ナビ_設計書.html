@@ -379,6 +379,12 @@
       <li><strong>未契約の店舗（2年目以降）</strong> — 基本の掲載（店名・住所・電話・営業時間・臨時休業日・料金・設備・地図）だけにする。紹介文・写真・お知らせ・イベントは公開しない。データは残し、契約すれば元どおり表示する。オーナーは基本の掲載の内容を引き続き編集できる。</li>
       <li><strong>自動では請求しない</strong> — 有料の開始の1か月以上前にオーナーへ知らせ、オーナーが申し込んでカードを登録した店舗だけを契約にする。予告には、契約しないと非表示になる内容（紹介文・写真・お知らせ・イベント）を書く。料金を上げる場合も1か月以上前に知らせる。</li>
       <li><strong>閉店した店舗（案）</strong> — 次の請求日から請求しない（解約予定にする）。</li>
+          <li><strong>申し込み</strong> — 有料の開始の60日前から受け付ける。カードを登録した店舗だけが契約になり、最初の請求日は「申し込み日（開始日前なら開始日）」。以後は毎月同じ日（月末を超える月は末日）に請求する。</li>
+          <li><strong>予告</strong> — 有料の開始の45日前から、オーナーに自動で送り、送った記録を残す（契約済みには送らない。送れなかった分は1日たってから送り直す）。</li>
+          <li><strong>グループの請求日</strong> — グループに契約済みの店舗がある場合、後から申し込んだ店舗の最初の請求日は、グループの次の請求日にそろえる（それまでは請求しない）。請求は1通にまとめ、請求時点の契約店舗数で割引する。</li>
+          <li><strong>支払い失敗</strong> — 契約を「支払い失敗」にして、基本の掲載だけにする（データは保持）。定期実行では請求し直さず、オーナーがカードを変えたとき、または運営が操作したときに、同じ請求をもう一度行う。成功すれば契約が元に戻る。</li>
+          <li><strong>定期実行</strong> — 10分おきに、解約日が来た契約を終了し、請求日が来た契約を請求する。1回に請求する支払い主は5件まで（無料プランの D1 は1回の処理で50クエリまでのため）。残りは次の実行で続ける。</li>
+          <li><strong>決済事業者</strong> — 事業者との契約まで、開発用の代わり（fake）で動かす。事業者を決めたら、決済と通知の2つの窓口（PaymentProvider / Notifier）を実装して差し替える。</li>
       <li><strong>無料でもかかる費用</strong> — SMS認証の送信料は、1年目もかかる。1年目の収入はない。</li>
     </ul>
     <p>以下の収益の内容と試算は、2年目以降のもの。</p>
@@ -689,8 +695,8 @@
 
   <section>
     <div class="eyebrow">テーブル設計</div>
-    <h2>データ項目を35テーブルに正規化する</h2>
-    <p class="lead">中心にあるのは <code>sento</code> 本体だけ。そこから先の項目カテゴリは「マスタ参照（N:1）」「繰り返しデータ（1:N）」「詳細の分割（1:1）」「タグ付け（N:N）」の4パターンに分けて外出しする。全35テーブル（holidays・sms_codes・sessions・notification_logs・pr_slots は図では省略）。</p>
+    <h2>データ項目を37テーブルに正規化する</h2>
+    <p class="lead">中心にあるのは <code>sento</code> 本体だけ。そこから先の項目カテゴリは「マスタ参照（N:1）」「繰り返しデータ（1:N）」「詳細の分割（1:1）」「タグ付け（N:N）」の4パターンに分けて外出しする。全37テーブル（holidays・sms_codes・sessions・notification_logs・invoice_items・checkouts・pr_slots は図では省略）。</p>
 
     <figure class="erd">
       <svg viewBox="0 0 900 945" role="img" aria-label="sento テーブルを中心に、運営グループ（owner_groups）へのN:1参照とグループ割引段階テーブル、都道府県・組合からのN:1参照、営業時間・写真・料金区分などの1:N子テーブル、休憩設備や駐車場などの1:1詳細テーブル、浴槽タグや決済手段のN:Nタグ付けが放射状につながる構成図。図の下段に、アカウント・契約・請求・オーナー申請・更新履歴の運用・契約系5テーブルを破線の枠でまとめて示す">
@@ -1025,6 +1031,7 @@
           <tr><td>　started_at / canceled_at / next_billing_date</td><td class="mono">date</td><td>started_at は NOT NULL</td></tr>
           <tr><td>　cancel_scheduled_date</td><td class="mono">date</td><td>解約予定日。値がある間は「解約予定」（status は active のまま）。取り消すと NULL に戻す。NULL可</td></tr>
           <tr><td>　payment_customer_id</td><td class="mono">text</td><td>決済事業者の顧客ID。カード番号は自社で保持しない</td></tr>
+          <tr><td>　billing_day</td><td class="mono">smallint</td><td>請求日（毎月の何日か）。グループは同じ日にそろえる。月末を超える月は末日</td></tr>
           <tr><td class="strong">invoices</td><td></td><td class="opt">請求（単独店舗は店舗ごと、グループは1通にまとめる）</td></tr>
           <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
           <tr><td>　group_id / sento_id</td><td class="mono">uuid</td><td>どちらか一方のみ値を持つ（CHECK）。グループ契約は group_id、単独店舗は sento_id</td></tr>
@@ -1034,6 +1041,16 @@
           <tr><td>　subtotal / total</td><td class="mono">integer</td><td>NOT NULL。割引前／割引後</td></tr>
           <tr><td>　status</td><td class="mono">text</td><td>CHECK IN ('draft','issued','paid','failed')</td></tr>
           <tr><td>　issued_at</td><td class="mono">timestamptz</td><td>任意</td></tr>
+          <tr><td>　billing_date / paid_at</td><td class="mono">date / timestamptz</td><td>請求日／支払いが済んだ日時。NULL可。同じ支払い主の同じ月の請求は1件だけ（一意制約）</td></tr>
+          <tr><td>　charge_id / failure_reason</td><td class="mono">text</td><td>決済事業者の請求ID／失敗の理由。NULL可</td></tr>
+          <tr><td class="strong">invoice_items</td><td></td><td class="opt">請求の内訳（店舗ごと）</td></tr>
+          <tr><td>　invoice_id / sento_id</td><td class="mono">uuid</td><td>PK（2列）。FK → invoices, sento</td></tr>
+          <tr><td>　amount</td><td class="mono">integer</td><td>NOT NULL。割引後の金額を店舗数で割ったもの（端数は先頭の店舗）</td></tr>
+          <tr><td class="strong">checkouts</td><td></td><td class="opt">カード登録の途中の状態（決済事業者の画面へ行って戻るまで）</td></tr>
+          <tr><td>　id</td><td class="mono">uuid</td><td>PK。戻りの URL に付ける。1時間以内に1回だけ使える</td></tr>
+          <tr><td>　account_id</td><td class="mono">uuid</td><td>FK → owner_accounts, NOT NULL</td></tr>
+          <tr><td>　purpose</td><td class="mono">text</td><td>CHECK IN ('apply','update_card') NOT NULL。申し込み／支払い方法の変更</td></tr>
+          <tr><td>　sento_ids / created_at / used_at</td><td class="mono">text / timestamptz</td><td>申し込む店舗（JSON）／used_at は NULL可</td></tr>
           <tr><td class="strong">owner_claims</td><td></td><td class="opt">オーナー申請（「この銭湯は自分の店舗です」）</td></tr>
           <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
           <tr><td>　sento_id</td><td class="mono">uuid</td><td>FK → sento, NOT NULL</td></tr>
@@ -1073,7 +1090,7 @@
           <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
           <tr><td>　sento_id</td><td class="mono">uuid</td><td>FK → sento, NOT NULL</td></tr>
           <tr><td>　account_id</td><td class="mono">uuid</td><td>FK → owner_accounts。送り先</td></tr>
-          <tr><td>　kind</td><td class="mono">text</td><td>CHECK IN ('paid_start','price_change') NOT NULL。有料の開始／値上げ</td></tr>
+          <tr><td>　kind</td><td class="mono">text</td><td>CHECK IN ('paid_start','price_change','payment_failed') NOT NULL。有料の開始／値上げ／支払い失敗</td></tr>
           <tr><td>　status</td><td class="mono">text</td><td>CHECK IN ('sent','failed') NOT NULL</td></tr>
           <tr><td>　body</td><td class="mono">text</td><td>NOT NULL。送った文面</td></tr>
           <tr><td>　sent_at</td><td class="mono">timestamptz</td><td>NOT NULL</td></tr>

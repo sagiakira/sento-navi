@@ -6,7 +6,7 @@ import type { Owner } from '../admin/auth';
 
 export type Store = { id: string; name: string; municipality: string; status: string; owner_confirmed_at: string | null };
 export type OwnerEnv = {
-  Bindings: { DB: D1Database; BUCKET: R2Bucket; DEV_SHOW_CODE?: string; ALLOW_DEBUG_CLOCK?: string };
+  Bindings: { DB: D1Database; BUCKET: R2Bucket; DEV_SHOW_CODE?: string; ALLOW_DEBUG_CLOCK?: string; PAYMENT_PROVIDER?: string; NOTIFIER?: string };
   Variables: { owner: Owner; stores: Store[]; store: Store };
 };
 export type Ctx = Context<OwnerEnv>;
@@ -52,7 +52,7 @@ export const UNSAVED_SCRIPT = `(function () {
   addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 })();`;
 
-const NAV = [['', 'ホーム'], ['basic', '基本情報'], ['facility', '設備'], ['notices', 'お知らせ'], ['events', 'イベント'], ['photos', '写真']] as const;
+const NAV = [['', 'ホーム'], ['basic', '基本情報'], ['facility', '設備'], ['notices', 'お知らせ'], ['events', 'イベント'], ['photos', '写真'], ['contract', '契約・請求']] as const;
 
 type Props = { title: string; store?: Store; stores?: Store[]; current?: string; ok?: string | undefined; error?: string | undefined };
 
