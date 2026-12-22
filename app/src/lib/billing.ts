@@ -12,7 +12,9 @@ export const NOTICE_DAYS = 45;
 /** 1回の定期実行で請求する支払い主の数 */
 export const PAYERS_PER_RUN = 5;
 
-export type Settings = { launch_date: string; paid_start_date: string; monthly_price: number };
+export type Settings = { launch_date: string; paid_start_date: string; monthly_price: number; next_price: number | null; next_price_from: string | null };
+/** 値上げは、適用開始日のこの日数前までに決めて、知らせる */
+export const PRICE_NOTICE_DAYS = 31;
 export type Tier = { min_stores: number; discount_percent: number };
 export type Contract = {
   id: string; sento_id: string; status: 'active' | 'past_due' | 'canceled'; monthly_price: number; started_at: string; canceled_at: string | null;
@@ -20,7 +22,7 @@ export type Contract = {
 };
 
 export const loadSettings = async (db: D1Database): Promise<Settings | null> =>
-  (await all<Settings>(db, 'SELECT launch_date, paid_start_date, monthly_price FROM service_settings WHERE id = 1'))[0] ?? null;
+  (await all<Settings>(db, 'SELECT launch_date, paid_start_date, monthly_price, next_price, next_price_from FROM service_settings WHERE id = 1'))[0] ?? null;
 export const loadTiers = (db: D1Database) => all<Tier>(db, 'SELECT min_stores, discount_percent FROM group_discount_tiers ORDER BY min_stores DESC');
 
 export function discountFor(tiers: Tier[], stores: number): number {
@@ -123,6 +125,16 @@ async function chargePayer(db: D1Database, provider: PaymentProvider | null, pay
  */
 export async function runBilling(db: D1Database, provider: PaymentProvider | null, today: string, only?: string) {
   const out = { canceled: 0, paid: 0, failed: 0, skipped: 0, remaining: 0 };
+  await db.prepare('UPDATE service_settings SET monthly_price = next_price, next_price = NULL, next_price_from = NULL WHERE next_price IS NOT NULL AND next_price_from <= ?').bind(today).run();
+  // 閉店にした銭湯は、次の請求日で解約する
+  const closing = await all<{ id: string; sento_id: string }>(db,
+    `SELECT c.id, c.sento_id FROM contracts c JOIN sento s ON s.id = c.sento_id WHERE c.status = 'active' AND c.cancel_scheduled_date IS NULL AND s.status = 'closed'`);
+  if (closing.length) {
+    await db.batch([
+      db.prepare(`UPDATE contracts SET cancel_scheduled_date = COALESCE(next_billing_date, ?) WHERE id ${IDS}`).bind(today, JSON.stringify(closing.map((c) => c.id))),
+      ...closing.map((c) => log(db, c.sento_id, '閉店のため、解約を予定')),
+    ]);
+  }
   const toCancel = await all<{ id: string; sento_id: string }>(db,
     `SELECT id, sento_id FROM contracts WHERE status = 'active' AND cancel_scheduled_date IS NOT NULL AND cancel_scheduled_date <= ?`, today);
   if (toCancel.length) {
@@ -258,6 +270,31 @@ export async function sendNotices(db: D1Database, notifier: Notifier | null, tod
     await insert(db, 'notification_logs', [{
       id: crypto.randomUUID(), sento_id: t.sento_id, account_id: t.account_id, kind: 'paid_start', status: r.ok ? 'sent' : 'failed', body, sent_at: iso(),
     }]).run();
+    out[r.ok ? 'sent' : 'failed']++;
+  }
+  return out;
+}
+
+/** 値上げの予告：契約中のオーナーに、新しい月額と適用開始日を1回だけ送る */
+export const priceNoticeBody = (s: Settings, name: string) =>
+  `【銭湯ナビ】${name}の月額料金は、${s.next_price_from}の請求から${s.next_price}円（税込）に変わります（現在は${s.monthly_price}円）。解約は、オーナー画面の「契約・請求」からできます。`;
+
+export async function sendPriceNotices(db: D1Database, notifier: Notifier | null, limit = 10) {
+  const out = { sent: 0, failed: 0 };
+  const settings = await loadSettings(db);
+  if (!notifier || !settings?.next_price || !settings.next_price_from || settings.next_price <= settings.monthly_price) return out;
+  const retryAfter = new Date(Date.now() - 86_400_000).toISOString().slice(0, 19) + 'Z';
+  const targets = await all<NoticeTarget>(db,
+    `SELECT a.id AS account_id, a.phone, s.id AS sento_id, s.name FROM owner_accounts a
+       JOIN sento s ON s.id = CASE WHEN a.role = 'owner' THEN a.sento_id ELSE (SELECT MIN(x.id) FROM sento x WHERE x.group_id = a.group_id) END
+      WHERE a.is_active = 1 AND a.role IN ('owner','group_owner')
+        AND EXISTS (SELECT 1 FROM contracts c WHERE c.status IN ('active','past_due') AND (c.sento_id = s.id OR c.sento_id IN (SELECT y.id FROM sento y WHERE y.group_id = a.group_id)))
+        AND NOT EXISTS (SELECT 1 FROM notification_logs n WHERE n.account_id = a.id AND n.kind = 'price_change' AND n.body LIKE ? AND (n.status = 'sent' OR n.sent_at > ?))
+      ORDER BY a.id LIMIT 200`, `%${settings.next_price_from}の請求から${settings.next_price}円%`, retryAfter);
+  for (const t of targets.slice(0, limit)) {
+    const body = priceNoticeBody(settings, t.name);
+    const r = await notifier.send(t.phone, body);
+    await insert(db, 'notification_logs', [{ id: crypto.randomUUID(), sento_id: t.sento_id, account_id: t.account_id, kind: 'price_change', status: r.ok ? 'sent' : 'failed', body, sent_at: iso() }]).run();
     out[r.ok ? 'sent' : 'failed']++;
   }
   return out;

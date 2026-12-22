@@ -4,6 +4,7 @@ import { iso } from './auth';
 import { all } from './data';
 import { Page, form, type AdminEnv, type Ctx } from './ui';
 import { jstClock } from '../lib/hours';
+import { loadSettings } from '../lib/billing';
 import { PR_LIMIT, addPrSlot, firstFullDay } from '../lib/pr';
 
 export const expand = new Hono<AdminEnv>();
@@ -26,7 +27,7 @@ expand.get('/pr', async (c) => {
   const state = (s: Slot) => (s.end_date < today ? '終了' : s.start_date > today ? '予定' : '掲載中');
   return c.html(
     <Page title="PR枠" staff={c.get('staff')} current="pr" ok={c.req.query('ok')} error={c.req.query('error')}>
-      <p>都道府県ページの上部（PC）と、画面の下のバナー（モバイル）に出る広告です。同じ日に出せるのは、1県{PR_LIMIT}店舗まで。PC は並び順の先頭2店舗、モバイルのバナーは、いま営業中の店だけを出します。</p>
+      <p>都道府県ページの上部（PC）と、画面の下のバナー（モバイル）に出る広告です。同じ日に出せるのは、1県{PR_LIMIT}店舗まで。1年目（有料の開始日より前）は出せません。PC は並び順の先頭2店舗、モバイルのバナーは、いま営業中の店だけを出します。</p>
       <form method="post" action="/admin/pr" class="box row">
         <label>銭湯<select name="sento_id" required>{stores.map((s) => <option value={s.id}>{s.pref}　{s.name}</option>)}</select></label>
         <label>開始日<input type="date" name="start_date" value={today} required /></label>
@@ -54,6 +55,9 @@ expand.post('/pr', async (c) => {
   const f = await form(c);
   const [start, end] = [f.get('start_date'), f.get('end_date')];
   if (!dateOk(start) || !dateOk(end) || end < start) return go(c, 'pr', 'error', '期間は、開始日より後の終了日を入れてください');
+  const settings = await loadSettings(c.env.DB);
+  if (!settings) return go(c, 'pr', 'error', '先に「料金設定」で、有料の開始日を登録してください');
+  if (start < settings.paid_start_date) return go(c, 'pr', 'error', `PR枠は、1年目（有料の開始日 ${settings.paid_start_date} より前）には出しません。開始日をその日以降にしてください`);
   const [store] = await all<{ prefecture_id: number }>(c.env.DB, `SELECT prefecture_id FROM sento WHERE id = ? AND status = 'published'`, f.get('sento_id'));
   if (!store) return go(c, 'pr', 'error', '公開中の銭湯を選んでください');
   const dup = await all(c.env.DB, 'SELECT 1 AS x FROM pr_slots WHERE sento_id = ? AND start_date <= ? AND end_date >= ?', f.get('sento_id'), end, start);

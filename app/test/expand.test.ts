@@ -7,6 +7,7 @@ const ORIGIN = 'http://localhost';
 
 function world() {
   const db = createSampleDb();
+  db.exec("INSERT INTO service_settings (id, launch_date, paid_start_date, monthly_price) VALUES (1, '2025-12-01', '2026-12-01', 500)");
   const env = { DB: asD1(db), BUCKET: {} as R2Bucket, DEV_SHOW_CODE: '1', ALLOW_DEBUG_CLOCK: '1' };
   const all = (sql: string) => db.prepare(sql).all().map((r) => ({ ...r })) as Record<string, unknown>[];
   const page = async (path: string) => (await app.request(path, {}, env)).text();
@@ -106,6 +107,19 @@ describe('PR枠', () => {
     expect((await adm.send('/admin/pr')).status).toBe(200);
   });
 
+  it('1年目（有料の開始日より前）は、登録できず、登録済みでも出ない', async () => {
+    const w = world();
+    w.db.exec("UPDATE service_settings SET paid_start_date = '2027-06-01'");
+    const adm = w.admin();
+    expect((await adm.send('/admin/pr', { sento_id: 'umenoyu', start_date: '2027-05-31', end_date: '2027-06-30' })).location).toContain('1年目');
+    expect((await adm.send('/admin/pr', { sento_id: 'umenoyu', start_date: '2027-06-01', end_date: '2027-06-30' })).location).toContain('追加しました');
+    slot(w, 'matsunoyu', '2026-12-01', '2027-12-31');
+    expect(await w.page('/kanagawa?at=2026-12-23T16:30')).not.toContain('注目の銭湯');
+    expect(await w.page('/kanagawa?at=2027-06-10T16:30')).toContain('注目の銭湯');
+    w.db.exec('DELETE FROM service_settings');
+    expect(await w.page('/kanagawa?at=2027-06-10T16:30')).not.toContain('注目の銭湯');
+  });
+
   it('閉店した銭湯の枠は出ない', async () => {
     const w = world();
     slot(w, 'umenoyu');
@@ -145,5 +159,19 @@ describe('都道府県の追加', () => {
     expect(await w.page('/sitemap.xml')).toContain('/tokyo');
     expect(await w.page('/tokyo')).toContain('東京の湯');
     expect(await w.page('/all')).toContain('1軒');
+  });
+});
+
+describe('イベント管理', () => {
+  it('全店舗のイベントを検索して、非公開にできる', async () => {
+    const w = world();
+    const adm = w.admin('09000000001');
+    const html = (await adm.send('/admin/events?q=' + encodeURIComponent('梅の湯'))).html;
+    expect(html).toContain('梅の湯');
+    expect(html).not.toContain('松の湯');
+    const { id } = w.all("SELECT id FROM events WHERE sento_id = 'umenoyu' LIMIT 1")[0]!;
+    await adm.send(`/admin/content/umenoyu/events/${id}`, {});
+    expect(w.all(`SELECT status FROM events WHERE id = '${id}'`)[0]!.status).toBe('hidden');
+    expect((await adm.send('/admin/events?status=hidden')).html).toContain('非公開');
   });
 });

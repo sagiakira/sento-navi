@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addMonths, applyContracts, daysBetween, discountFor, loadTiers, quote, retryFailed, runBilling, scheduleCancel, sendNotices, undoCancel,
+  addMonths, applyContracts, daysBetween, discountFor, loadTiers, quote, retryFailed, runBilling, scheduleCancel, sendNotices, sendPriceNotices, undoCancel,
 } from '../src/lib/billing';
 import { fakeNotifier, fakeProvider, type Notifier } from '../src/lib/pay';
 import app from '../src/index';
@@ -265,15 +265,16 @@ describe('運営画面と公開ページ', () => {
     const w = world();
     const admin = w.client();
     await admin.signIn(ADMIN, 'admin');
-    const ok = { launch_date: '2026-12-01', paid_start_date: '2027-12-01', monthly_price: '550', 'min.0': '2', 'pct.0': '12', 'min.1': '6', 'pct.1': '18' };
+    const ok = { launch_date: '2026-12-01', paid_start_date: '2027-12-01', monthly_price: '450', 'min.0': '2', 'pct.0': '12', 'min.1': '6', 'pct.1': '18' };
     expect((await admin.send('/admin/pricing', ok)).location).toContain('保存しました');
-    expect(w.one('SELECT monthly_price FROM service_settings').monthly_price).toBe(550);
+    expect(w.one('SELECT monthly_price FROM service_settings').monthly_price).toBe(450);
     expect(w.all('SELECT * FROM group_discount_tiers ORDER BY min_stores')).toEqual([{ min_stores: 2, discount_percent: 12 }, { min_stores: 6, discount_percent: 18 }]);
     expect((await loadTiers(w.d1)).length).toBe(2);
     expect((await admin.send('/admin/pricing', { ...ok, paid_start_date: '2026-11-01' })).location).toContain('より後の日付');
     expect((await admin.send('/admin/pricing', { ...ok, 'pct.0': '101' })).location).toContain('0〜100');
     expect((await admin.send('/admin/pricing', { ...ok, 'min.1': '2' })).location).toContain('同じ店舗数');
-    expect(w.one('SELECT monthly_price FROM service_settings').monthly_price).toBe(550);
+    expect(w.one('SELECT monthly_price FROM service_settings').monthly_price).toBe(450);
+    expect(String(w.one('SELECT summary FROM settings_logs').summary)).toContain('月額：500円 → 450円');
   });
 
   it('契約中の店舗は、グループから外せない', async () => {
@@ -314,5 +315,56 @@ describe('運営画面と公開ページ', () => {
     const again = await c.send('/owner/s/umenoyu/contract/card', {});
     const ref2 = new URL(again.location, ORIGIN).searchParams.get('ref')!;
     expect((await c.send(`/owner/s/umenoyu/contract/return?ref=${ref2}&customer=cus_hacked`)).location).toContain('登録できませんでした');
+  });
+});
+
+describe('閉店と値上げ', () => {
+  it('閉店にした銭湯は、次の請求日で解約になり、請求しない', async () => {
+    const w = world();
+    await applyContracts(w.d1, fakeProvider, 'umenoyu', ['umenoyu'], 'fake_ok_00000000', '2027-11-20');
+    await runBilling(w.d1, fakeProvider, PAID);
+    w.db.exec("UPDATE sento SET status = 'closed' WHERE id = 'umenoyu'");
+    await runBilling(w.d1, fakeProvider, '2027-12-10');
+    expect(w.one('SELECT cancel_scheduled_date FROM contracts').cancel_scheduled_date).toBe('2028-01-01');
+    expect(await runBilling(w.d1, fakeProvider, '2028-01-01')).toMatchObject({ canceled: 1, paid: 0 });
+    expect(w.all('SELECT billing_month FROM invoices')).toEqual([{ billing_month: '2027-12' }]);
+  });
+
+  it('値上げは予約した日の請求から。値下げはすぐ。予約は31日以上先でないと入れられない', async () => {
+    const w = world();
+    const admin = w.client();
+    await admin.signIn(ADMIN, 'admin');
+    const base = { launch_date: '2026-12-01', paid_start_date: PAID, 'min.0': '2', 'pct.0': '10' };
+    expect((await admin.send('/admin/pricing', { ...base, monthly_price: '600', next_price: '', next_price_from: '' })).location).toContain('予約してください');
+    expect((await admin.send('/admin/pricing', { ...base, monthly_price: '500', next_price: '600', next_price_from: '' })).location).toContain('両方');
+    expect((await admin.send('/admin/pricing', { ...base, monthly_price: '500', next_price: '600', next_price_from: new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10) })).location).toContain('31日以上先');
+
+    expect((await admin.send('/admin/pricing', { ...base, monthly_price: '500', next_price: '600', next_price_from: '2999-02-01' })).location).toContain('値上げの予告は');
+    expect(w.one('SELECT next_price, next_price_from FROM service_settings')).toEqual({ next_price: 600, next_price_from: '2999-02-01' });
+    // 適用日が来るまで 500円。その日の請求から 600円
+    w.db.exec("UPDATE service_settings SET next_price_from = '2028-02-01'");
+    await applyContracts(w.d1, fakeProvider, 'umenoyu', ['umenoyu'], 'fake_ok_00000000', '2027-11-20');
+    await runBilling(w.d1, fakeProvider, PAID);
+    await runBilling(w.d1, fakeProvider, '2028-01-01');
+    await runBilling(w.d1, fakeProvider, '2028-02-01');
+    expect(w.all('SELECT billing_month, total FROM invoices ORDER BY billing_month')).toEqual([
+      { billing_month: '2027-12', total: 500 }, { billing_month: '2028-01', total: 500 }, { billing_month: '2028-02', total: 600 },
+    ]);
+    expect(w.one('SELECT monthly_price, next_price FROM service_settings')).toEqual({ monthly_price: 600, next_price: null });
+  });
+
+  it('値上げの予告は、契約中のオーナーに1回だけ送り、記録する', async () => {
+    const w = world();
+    w.db.prepare(`INSERT INTO owner_accounts (id, phone, role, sento_id) VALUES ('o1', '09011110000', 'owner', 'umenoyu')`).run();
+    w.db.prepare(`INSERT INTO owner_accounts (id, phone, role, sento_id) VALUES ('o2', '09022220000', 'owner', 'matsunoyu')`).run();
+    await applyContracts(w.d1, fakeProvider, 'umenoyu', ['umenoyu'], 'fake_ok_00000000', '2027-11-20');
+    w.db.exec("UPDATE service_settings SET next_price = 600, next_price_from = '2028-03-01'");
+    expect(await sendPriceNotices(w.d1, fakeNotifier)).toEqual({ sent: 1, failed: 0 });
+    expect(await sendPriceNotices(w.d1, fakeNotifier)).toEqual({ sent: 0, failed: 0 });
+    expect(w.all("SELECT sento_id, kind FROM notification_logs")).toEqual([{ sento_id: 'umenoyu', kind: 'price_change' }]);
+    expect(String(w.one('SELECT body FROM notification_logs').body)).toContain('2028-03-01の請求から600円');
+    // 値下げの予約は、知らせない
+    w.db.exec("UPDATE service_settings SET next_price = 400");
+    expect(await sendPriceNotices(w.d1, fakeNotifier)).toEqual({ sent: 0, failed: 0 });
   });
 });

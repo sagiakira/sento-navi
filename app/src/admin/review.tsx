@@ -112,6 +112,39 @@ review.post('/claims/:id/reject', async (c) => {
   return go(c, '/claims', 'ok', '却下しました');
 });
 
+// ---- 全店舗のイベント ----
+
+review.get('/events', async (c) => {
+  const q = (c.req.query('q') ?? '').trim().slice(0, 40);
+  const status = ['published', 'cancelled', 'hidden'].includes(c.req.query('status') ?? '') ? c.req.query('status')! : '';
+  const rows = await all<{ id: string; sento_id: string; name: string; title: string; event_date: string; event_end_date: string | null; status: string }>(c.env.DB,
+    `SELECT e.id, e.sento_id, s.name, e.title, e.event_date, e.event_end_date, e.status FROM events e JOIN sento s ON s.id = e.sento_id
+      WHERE (? = '' OR e.title LIKE '%' || ? || '%' OR s.name LIKE '%' || ? || '%') AND (? = '' OR e.status = ?) ORDER BY e.event_date DESC LIMIT 200`, q, q, q, status, status);
+  const LABEL: Record<string, string> = { published: '公開中', cancelled: '中止', hidden: '非公開', draft: '下書き' };
+  return c.html(
+    <Page title="イベント管理" staff={c.get('staff')} current="events" ok={c.req.query('ok')}>
+      <form method="get" class="box row">
+        <label>店名・イベント名<input name="q" value={q} /></label>
+        <label>状態<select name="status"><option value="">すべて</option>{Object.entries(LABEL).filter(([k]) => k !== 'draft').map(([k, l]) => <option value={k} selected={k === status}>{l}</option>)}</select></label>
+        <button>検索</button>
+      </form>
+      <div class="box scroll">
+        <table>
+          <tr><th>開催日</th><th>銭湯</th><th>イベント</th><th>状態</th><th></th></tr>
+          {rows.map((r) => (
+            <tr>
+              <td>{r.event_date}{r.event_end_date ? `〜${r.event_end_date}` : ''}</td>
+              <td><a href={`/admin/content/${r.sento_id}`}>{r.name}</a></td><td>{r.title}</td><td>{LABEL[r.status] ?? r.status}</td>
+              <td><form method="post" action={`/admin/content/${r.sento_id}/events/${r.id}`}><button>{r.status === 'hidden' ? '公開に戻す' : '非公開にする'}</button></form></td>
+            </tr>
+          ))}
+        </table>
+        {rows.length ? null : <p>該当するイベントはありません。</p>}
+      </div>
+    </Page>,
+  );
+});
+
 // ---- 投稿の非公開化 ----
 
 type Post = { id: string; title: string; status: string; date: string };

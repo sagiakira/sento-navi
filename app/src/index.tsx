@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono';
 import { admin } from './admin/app';
 import { claim } from './claim';
 import { legal } from './legal';
-import { runBilling, sendNotices } from './lib/billing';
+import { runBilling, sendNotices, sendPriceNotices } from './lib/billing';
 import { getNotifier, getProvider } from './lib/pay';
 import { owner } from './owner/app';
 import { LIST_TTL_SECONDS, cached } from './lib/cache';
@@ -122,6 +122,7 @@ export async function scheduled(env: Env['Bindings']) {
   const today = jstClock(new Date()).date;
   await runBilling(env.DB, getProvider(env), today);
   await sendNotices(env.DB, getNotifier(env), today);
+  await sendPriceNotices(env.DB, getNotifier(env));
 }
 
 export default Object.assign(app, { scheduled: (_event: unknown, env: Env['Bindings']) => scheduled(env) });

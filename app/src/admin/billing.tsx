@@ -3,8 +3,10 @@ import { Hono } from 'hono';
 import { all, friendly, insert } from './data';
 import { Page, form, type AdminEnv, type Ctx } from './ui';
 import {
-  NOTICE_DAYS, PAYER_SQL, daysBetween, loadSettings, loadTiers, pendingNotices, retryFailed, runBilling, scheduleCancel, sendNotices, undoCancel,
+  NOTICE_DAYS, PAYER_SQL, PRICE_NOTICE_DAYS, daysBetween, loadSettings, loadTiers, pendingNotices, retryFailed, runBilling, scheduleCancel, sendNotices, sendPriceNotices, undoCancel,
 } from '../lib/billing';
+import { addDays } from '../lib/hours';
+import { iso } from './auth';
 import { jstClock } from '../lib/hours';
 import { getNotifier, getProvider } from '../lib/pay';
 
@@ -27,6 +29,8 @@ const todayOf = (c: Ctx, given = '') => (c.env.ALLOW_DEBUG_CLOCK === '1' && date
 billing.get('/pricing', async (c) => {
   const [s, tiers] = await Promise.all([loadSettings(c.env.DB), loadTiers(c.env.DB)]);
   const rows = [...tiers].reverse();
+  const logs = await all<{ created_at: string; summary: string; name: string | null }>(c.env.DB,
+    'SELECT l.created_at, l.summary, a.display_name AS name FROM settings_logs l LEFT JOIN owner_accounts a ON a.id = l.actor_id ORDER BY l.created_at DESC LIMIT 30');
   while (rows.length < 5) rows.push({ min_stores: 0, discount_percent: 0 });
   return c.html(
     <Page title="料金設定" staff={c.get('staff')} current="pricing" ok={c.req.query('ok')} error={c.req.query('error')}>
@@ -35,9 +39,13 @@ billing.get('/pricing', async (c) => {
         <div class="row">
           <label>サービスの公開日<input type="date" name="launch_date" value={s?.launch_date ?? ''} required /></label>
           <label>有料の開始日（公開日の1年後）<input type="date" name="paid_start_date" value={s?.paid_start_date ?? ''} required /></label>
-          <label>月額（税込・円）<input type="number" name="monthly_price" min="0" value={s?.monthly_price ?? 500} required /></label>
+          <label>現在の月額（税込・円）<input type="number" name="monthly_price" min="0" value={s?.monthly_price ?? 500} required /></label>
         </div>
-        <p class="warn">有料の開始日と値上げは、1か月以上前にオーナーへ知らせてください。月額の変更は、次の請求から全店舗に適用します（請求済みの金額は変わりません）。公開日を登録した日から、無料の1年が始まります。</p>
+        <p class="warn">値下げは、ここを変えるとすぐ適用します。値上げは、下の「新しい月額」と適用開始日で予約します。適用開始日は{PRICE_NOTICE_DAYS}日以上先にして、契約中のオーナーにSMSで知らせます。有料の開始日も、1か月以上前に知らせてください。公開日を登録した日から、無料の1年が始まります。</p>
+        <div class="row">
+          <label>新しい月額（予約・任意）<input type="number" name="next_price" min="0" value={s?.next_price ?? ''} /></label>
+          <label>適用開始日（その日以降の請求から）<input type="date" name="next_price_from" value={s?.next_price_from ?? ''} /></label>
+        </div>
         <h2>グループ割引</h2>
         <p>契約する店舗数が「店舗数」以上のとき、割引率を適用します。使わない行は店舗数を0にします。変更は新しい請求から適用します。</p>
         <table>
@@ -51,6 +59,11 @@ billing.get('/pricing', async (c) => {
         </table>
         <p><button class="primary">保存する</button></p>
       </form>
+      <div class="box scroll">
+        <h2>変更の履歴</h2>
+        <table>{logs.map((l) => <tr><td>{l.created_at.slice(0, 16).replace('T', ' ')}</td><td>{l.name ?? ''}</td><td>{l.summary}</td></tr>)}</table>
+        {logs.length ? null : <p>履歴はありません。</p>}
+      </div>
     </Page>,
   );
 });
@@ -71,18 +84,43 @@ billing.post('/pricing', async (c) => {
     if (tiers.has(min)) return go(c, 'pricing', 'error', '同じ店舗数が2回入っています');
     tiers.set(min, pct);
   }
+  const old = await loadSettings(c.env.DB);
+  const nextPrice = f.get('next_price') === '' ? null : Number(f.get('next_price'));
+  const nextFrom = f.get('next_price_from');
+  if (old && price > old.monthly_price) return go(c, 'pricing', 'error', '値上げは、「新しい月額」と適用開始日で予約してください');
+  if ((nextPrice === null) !== !nextFrom) return go(c, 'pricing', 'error', '新しい月額と適用開始日は、両方を入れてください');
+  if (nextPrice !== null) {
+    if (!Number.isInteger(nextPrice) || nextPrice < 0 || !dateOk(nextFrom)) return go(c, 'pricing', 'error', '新しい月額と適用開始日を確認してください');
+    if (nextPrice > price && nextFrom < addDays(todayOf(c), PRICE_NOTICE_DAYS)) return go(c, 'pricing', 'error', `値上げの適用開始日は、${PRICE_NOTICE_DAYS}日以上先にしてください（オーナーに1か月以上前に知らせるため）`);
+  }
+  const keepSchedule = nextPrice === null ? null : nextPrice;
+  // 変更の内容を、履歴に残す
+  const before = await loadTiers(c.env.DB);
+  const tiersText = (list: { min_stores: number; discount_percent: number }[]) => [...list].sort((a, b) => a.min_stores - b.min_stores).map((t) => `${t.min_stores}店舗以上${t.discount_percent}%`).join('、') || 'なし';
+  const after = [...tiers].map(([min_stores, discount_percent]) => ({ min_stores, discount_percent }));
+  const changes: string[] = [];
+  if (!old) changes.push(`料金設定を登録（公開日 ${launch}、有料の開始日 ${paid}、月額 ${price}円）`);
+  else {
+    if (old.launch_date !== launch) changes.push(`公開日：${old.launch_date} → ${launch}`);
+    if (old.paid_start_date !== paid) changes.push(`有料の開始日：${old.paid_start_date} → ${paid}`);
+    if (old.monthly_price !== price) changes.push(`月額：${old.monthly_price}円 → ${price}円`);
+    if ((old.next_price ?? null) !== keepSchedule || (old.next_price_from ?? '') !== nextFrom) changes.push(keepSchedule === null ? '月額の予約を取り消し' : `月額の予約：${nextFrom}の請求から${keepSchedule}円`);
+  }
+  if (tiersText(before) !== tiersText(after)) changes.push(`グループ割引：${tiersText(before)} → ${tiersText(after)}`);
   const db = c.env.DB;
   try {
     await db.batch([
-      db.prepare('INSERT INTO service_settings (id, launch_date, paid_start_date, monthly_price) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET launch_date = excluded.launch_date, paid_start_date = excluded.paid_start_date, monthly_price = excluded.monthly_price')
-        .bind(launch, paid, price),
+      db.prepare('INSERT INTO service_settings (id, launch_date, paid_start_date, monthly_price, next_price, next_price_from) VALUES (1, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET launch_date = excluded.launch_date, paid_start_date = excluded.paid_start_date, monthly_price = excluded.monthly_price, next_price = excluded.next_price, next_price_from = excluded.next_price_from')
+        .bind(launch, paid, price, keepSchedule, keepSchedule === null ? null : nextFrom),
       db.prepare('DELETE FROM group_discount_tiers'),
       ...(tiers.size ? [insert(db, 'group_discount_tiers', [...tiers].map(([min_stores, discount_percent]) => ({ min_stores, discount_percent })))] : []),
+      ...(changes.length ? [insert(db, 'settings_logs', [{ id: crypto.randomUUID(), actor_id: c.get('staff').id, summary: changes.join('。'), created_at: iso() }])] : []),
     ]);
   } catch (e) {
     return go(c, 'pricing', 'error', friendly(e));
   }
-  return go(c, 'pricing', 'ok', '保存しました');
+  const raise = keepSchedule !== null && keepSchedule > price;
+  return go(c, 'pricing', 'ok', raise ? '保存しました。契約中のオーナーへの値上げの予告は、「料金の予告」から送れます（10分おきの自動送信もあります）' : '保存しました');
 });
 
 // ---- 契約・請求 ----
@@ -263,6 +301,12 @@ billing.get('/billing-notices', async (c) => {
         <p>まだ送っていないオーナー：{pending.length}人　{getNotifier(c.env) ? '' : '（SMS の送信が未設定のため、送れません）'}</p>
         <form method="post" action="/admin/billing-notices/send"><button class="primary">今すぐ送る（10人まで）</button></form>
       </div>
+      {settings?.next_price != null && settings.next_price > settings.monthly_price ? (
+        <div class="box">
+          <p>値上げの予約があります：{settings.next_price_from} の請求から {settings.next_price}円（現在 {settings.monthly_price}円）。契約中のオーナーに、1回だけ送ります。</p>
+          <form method="post" action="/admin/billing-notices/send-price"><button class="primary">値上げの予告を送る（10人まで）</button></form>
+        </div>
+      ) : null}
       <div class="box scroll">
         <h2>送った記録</h2>
         <table>
@@ -273,6 +317,13 @@ billing.get('/billing-notices', async (c) => {
       </div>
     </Page>,
   );
+});
+
+billing.post('/billing-notices/send-price', async (c) => {
+  const notifier = getNotifier(c.env);
+  if (!notifier) return go(c, 'billing-notices', 'error', 'SMS の送信が未設定のため、送れません');
+  const r = await sendPriceNotices(c.env.DB, notifier, 10);
+  return go(c, 'billing-notices', r.failed ? 'error' : 'ok', `送信 ${r.sent}件、失敗 ${r.failed}件`);
 });
 
 billing.post('/billing-notices/send', async (c) => {

@@ -56,6 +56,7 @@ contract.get('/contract', async (c) => {
         <div class="box">
           <h2>料金</h2>
           <p>月額 <b>{yen(settings.monthly_price)}</b>（税込）／1店舗。有料の開始は <b>{settings.paid_start_date}</b>。</p>
+          {settings.next_price != null && settings.next_price_from ? <p class="warn">{settings.next_price_from} の請求から、月額が {yen(settings.next_price)} に{settings.next_price > settings.monthly_price ? '変わります' : '下がります'}。</p> : null}
           {free ? <p>それまでは無料で、全機能が使えます。契約しなくても、請求はありません。</p> : null}
           <p>契約しない場合は、{free ? '開始日から' : ''}基本の掲載（店名・住所・電話・営業時間・臨時休業日・料金・設備・地図）だけになります。紹介文・写真・お知らせ・イベントは公開されません。登録したデータは残り、契約すれば元どおり表示されます。</p>
           {isGroup && tiers.length ? <p>グループ割引：{[...tiers].reverse().map((t) => `${t.min_stores}店舗以上 ${t.discount_percent}%引き`).join('、')}</p> : null}
