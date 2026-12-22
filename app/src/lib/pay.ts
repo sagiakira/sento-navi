@@ -17,7 +17,7 @@ export interface Notifier {
   send(to: string, body: string, subject?: string): Promise<{ ok: boolean; error?: string }>;
 }
 
-type Env = { PAYMENT_PROVIDER?: string; NOTIFIER?: string };
+type Env = { PAYMENT_PROVIDER?: string; NOTIFIER?: string; RESEND_API_KEY?: string; MAIL_FROM?: string };
 
 /**
  * 開発用の決済。カード登録の画面は /pay/fake/card。
@@ -46,4 +46,28 @@ export const fakeNotifier: Notifier = {
   },
 };
 
-export const getNotifier = (env: Env): Notifier | null => (env.NOTIFIER === 'fake' ? fakeNotifier : null);
+/**
+ * Resend（https://resend.com）でメールを送る。API キー（RESEND_API_KEY）は wrangler の secret に入れる。
+ * MAIL_FROM は、Resend で認証した自分のドメインのアドレス（例：銭湯ナビ <noreply@example.jp>）。
+ * 失敗しても例外にせず、{ ok: false } を返す（呼び出し側が記録して、あとで送り直す）。
+ */
+export const resendNotifier = (apiKey: string, from: string, doFetch: typeof fetch = fetch): Notifier => ({
+  send: async (to, body, subject = '【銭湯ナビ】お知らせ') => {
+    try {
+      const res = await doFetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from, to: [to], subject, text: body }),
+      });
+      return res.ok ? { ok: true } : { ok: false, error: `Resend ${res.status}` };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : 'send failed' };
+    }
+  },
+});
+
+export const getNotifier = (env: Env): Notifier | null => {
+  if (env.NOTIFIER === 'fake') return fakeNotifier;
+  if (env.NOTIFIER === 'resend' && env.RESEND_API_KEY && env.MAIL_FROM) return resendNotifier(env.RESEND_API_KEY, env.MAIL_FROM);
+  return null;
+};

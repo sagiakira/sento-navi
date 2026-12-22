@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import app from '../src/index';
-import { outbox } from '../src/lib/pay';
+import { getNotifier, outbox, resendNotifier } from '../src/lib/pay';
 import { asD1, createSampleDb } from './d1';
 
 const ORIGIN = 'http://localhost';
@@ -240,5 +240,27 @@ describe('Cloudflare Access', () => {
   it('オーナー画面と公開ページは、Access の対象外', async () => {
     const { w } = await setup();
     expect((await w.client().send('/owner/login')).status).toBe(200);
+  });
+});
+
+describe('Resend でのメール送信', () => {
+  it('Resend の API に、宛先・件名・本文を送る', async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const notifier = resendNotifier('key_1', '銭湯ナビ <noreply@example.jp>', (async (url: string, init: RequestInit) => { calls.push({ url, init }); return new Response('{}', { status: 200 }); }) as unknown as typeof fetch);
+    expect(await notifier.send('a@example.test', '本文', '件名')).toEqual({ ok: true });
+    expect(calls[0]!.url).toBe('https://api.resend.com/emails');
+    expect((calls[0]!.init.headers as Record<string, string>).Authorization).toBe('Bearer key_1');
+    expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ from: '銭湯ナビ <noreply@example.jp>', to: ['a@example.test'], subject: '件名', text: '本文' });
+  });
+  it('送れなかったときは、例外にせず失敗として返す', async () => {
+    const ng = resendNotifier('k', 'f', (async () => new Response('', { status: 429 })) as unknown as typeof fetch);
+    expect(await ng.send('a@example.test', 'x')).toEqual({ ok: false, error: 'Resend 429' });
+    const boom = resendNotifier('k', 'f', (async () => { throw new Error('network'); }) as unknown as typeof fetch);
+    expect(await boom.send('a@example.test', 'x')).toEqual({ ok: false, error: 'network' });
+  });
+  it('API キーか送信元がなければ、使えない（コードを作らない）', () => {
+    expect(getNotifier({ NOTIFIER: 'resend' })).toBeNull();
+    expect(getNotifier({ NOTIFIER: 'resend', RESEND_API_KEY: 'k' })).toBeNull();
+    expect(getNotifier({ NOTIFIER: 'resend', RESEND_API_KEY: 'k', MAIL_FROM: 'x@example.jp' })).not.toBeNull();
   });
 });
