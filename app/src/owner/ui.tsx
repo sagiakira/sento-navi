@@ -69,7 +69,7 @@ export const Page: FC<PropsWithChildren<Props>> = (p) => (
       <header>
         <div class="top">
           <b>銭湯ナビ オーナー画面{p.store ? `｜${p.store.name}` : ''}</b>
-          {p.store ? <form method="post" action="/owner/logout"><button>ログアウト</button></form> : null}
+          {p.store ? <span><a href="/owner/devices" style="color:#FFF7EF;margin-right:14px">端末の管理</a><form method="post" action="/owner/logout" style="display:inline"><button>ログアウト</button></form></span> : null}
         </div>
         {p.stores && p.stores.length > 1 ? (
           <nav aria-label="管理する銭湯">

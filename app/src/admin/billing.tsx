@@ -41,7 +41,7 @@ billing.get('/pricing', async (c) => {
           <label>有料の開始日（公開日の1年後）<input type="date" name="paid_start_date" value={s?.paid_start_date ?? ''} required /></label>
           <label>現在の月額（税込・円）<input type="number" name="monthly_price" min="0" value={s?.monthly_price ?? 500} required /></label>
         </div>
-        <p class="warn">値下げは、ここを変えるとすぐ適用します。値上げは、下の「新しい月額」と適用開始日で予約します。適用開始日は{PRICE_NOTICE_DAYS}日以上先にして、契約中のオーナーにSMSで知らせます。有料の開始日も、1か月以上前に知らせてください。公開日を登録した日から、無料の1年が始まります。</p>
+        <p class="warn">値下げは、ここを変えるとすぐ適用します。値上げは、下の「新しい月額」と適用開始日で予約します。適用開始日は{PRICE_NOTICE_DAYS}日以上先にして、契約中のオーナーにメールで知らせます。有料の開始日も、1か月以上前に知らせてください。公開日を登録した日から、無料の1年が始まります。</p>
         <div class="row">
           <label>新しい月額（予約・任意）<input type="number" name="next_price" min="0" value={s?.next_price ?? ''} /></label>
           <label>適用開始日（その日以降の請求から）<input type="date" name="next_price_from" value={s?.next_price_from ?? ''} /></label>
@@ -288,8 +288,8 @@ billing.get('/billing-notices', async (c) => {
   const db = c.env.DB;
   const [settings, logs] = await Promise.all([
     loadSettings(db),
-    all<{ sent_at: string; name: string; phone: string | null; kind: string; status: string }>(db,
-      `SELECT n.sent_at, s.name, a.phone, n.kind, n.status FROM notification_logs n JOIN sento s ON s.id = n.sento_id LEFT JOIN owner_accounts a ON a.id = n.account_id ORDER BY n.sent_at DESC LIMIT 100`),
+    all<{ sent_at: string; name: string; email: string | null; kind: string; status: string }>(db,
+      `SELECT n.sent_at, s.name, a.email, n.kind, n.status FROM notification_logs n JOIN sento s ON s.id = n.sento_id LEFT JOIN owner_accounts a ON a.id = n.account_id ORDER BY n.sent_at DESC LIMIT 100`),
   ]);
   const today = todayOf(c);
   const pending = settings ? await pendingNotices(db, '9999') : [];
@@ -298,7 +298,7 @@ billing.get('/billing-notices', async (c) => {
     <Page title="料金の予告" staff={c.get('staff')} current="billing-notices" ok={c.req.query('ok')} error={c.req.query('error')}>
       <div class="box">
         {settings ? <p>有料の開始日は {settings.paid_start_date}（あと{days}日）。予告は、開始の{NOTICE_DAYS}日前から自動で送ります（契約済みのオーナーには送りません）。</p> : <p>先に「料金設定」を登録してください。</p>}
-        <p>まだ送っていないオーナー：{pending.length}人　{getNotifier(c.env) ? '' : '（SMS の送信が未設定のため、送れません）'}</p>
+        <p>まだ送っていないオーナー：{pending.length}人　{getNotifier(c.env) ? '' : '（メールの送信が未設定のため、送れません）'}</p>
         <form method="post" action="/admin/billing-notices/send"><button class="primary">今すぐ送る（10人まで）</button></form>
       </div>
       {settings?.next_price != null && settings.next_price > settings.monthly_price ? (
@@ -311,7 +311,7 @@ billing.get('/billing-notices', async (c) => {
         <h2>送った記録</h2>
         <table>
           <tr><th>日時</th><th>店舗</th><th>送り先</th><th>内容</th><th>結果</th></tr>
-          {logs.map((l) => <tr><td>{l.sent_at}</td><td>{l.name}</td><td>{l.phone}</td><td>{{ paid_start: '有料の開始', price_change: '値上げ', payment_failed: '支払い失敗' }[l.kind]}</td><td>{l.status === 'sent' ? '送信' : '失敗'}</td></tr>)}
+          {logs.map((l) => <tr><td>{l.sent_at}</td><td>{l.name}</td><td>{l.email}</td><td>{{ paid_start: '有料の開始', price_change: '値上げ', payment_failed: '支払い失敗' }[l.kind]}</td><td>{l.status === 'sent' ? '送信' : '失敗'}</td></tr>)}
         </table>
         {logs.length ? null : <p>記録はありません。</p>}
       </div>
@@ -321,14 +321,14 @@ billing.get('/billing-notices', async (c) => {
 
 billing.post('/billing-notices/send-price', async (c) => {
   const notifier = getNotifier(c.env);
-  if (!notifier) return go(c, 'billing-notices', 'error', 'SMS の送信が未設定のため、送れません');
+  if (!notifier) return go(c, 'billing-notices', 'error', 'メールの送信が未設定のため、送れません');
   const r = await sendPriceNotices(c.env.DB, notifier, 10);
   return go(c, 'billing-notices', r.failed ? 'error' : 'ok', `送信 ${r.sent}件、失敗 ${r.failed}件`);
 });
 
 billing.post('/billing-notices/send', async (c) => {
   const notifier = getNotifier(c.env);
-  if (!notifier) return go(c, 'billing-notices', 'error', 'SMS の送信が未設定のため、送れません');
+  if (!notifier) return go(c, 'billing-notices', 'error', 'メールの送信が未設定のため、送れません');
   const settings = await loadSettings(c.env.DB);
   if (!settings) return go(c, 'billing-notices', 'error', '先に料金設定を登録してください');
   const r = await sendNotices(c.env.DB, notifier, todayOf(c), 10);

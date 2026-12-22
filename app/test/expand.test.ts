@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import app from '../src/index';
 import { firstFullDay } from '../src/lib/pr';
-import { asD1, createSampleDb } from './d1';
+import { asD1, createSampleDb, emailOf } from './d1';
 
 const ORIGIN = 'http://localhost';
 
@@ -24,8 +24,9 @@ function world() {
       return { status: res.status, location: decodeURIComponent(res.headers.get('location') ?? ''), html: await res.text() };
     };
     const ready = (async () => {
-      const code = /id="dev-code">(\d{6})</.exec((await send('/admin/login', { phone })).html)![1]!;
-      await send('/admin/verify', { phone, code });
+      const email = emailOf(db, phone);
+      const code = /id="dev-code">(\d{6})</.exec((await send('/admin/login', { email })).html)![1]!;
+      await send('/admin/verify', { email, code });
     })();
     return { send: async (p: string, b?: Record<string, string>) => (await ready, send(p, b)) };
   };

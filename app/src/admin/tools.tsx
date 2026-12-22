@@ -2,7 +2,8 @@
 import { Hono } from 'hono';
 import { raw } from 'hono/html';
 import { jstClock } from '../lib/hours';
-import { iso, normalizePhone } from './auth';
+import { iso, isEmail, normalizeEmail, normalizePhone } from './auth';
+import { mailInvite } from '../lib/mail';
 import { IMPORT_HEADERS, findDuplicates, readImport, toCsv, type Duplicate, type Existing, type ImportRow } from './csv';
 import { all, changedKeys, friendly, insert, logRow, revert, save } from './data';
 import type { Value, Values } from './fields';
@@ -360,27 +361,34 @@ tools.use('/accounts/*', async (c, next) => (c.get('staff').role === 'admin' ? n
 
 tools.get('/accounts', async (c) => {
   if (c.get('staff').role !== 'admin') return c.text('管理者だけが使えます', 403);
-  const rows = await all<{ id: string; phone: string; role: string; display_name: string | null; is_active: number; last_login_at: string | null }>(
+  const rows = await all<{ id: string; phone: string; email: string | null; role: string; display_name: string | null; is_active: number; last_login_at: string | null }>(
     c.env.DB, `SELECT * FROM owner_accounts WHERE role IN ('staff','admin') ORDER BY role, phone`);
   return c.html(
     <Page title="アカウント" staff={c.get('staff')} current="accounts" ok={c.req.query('ok')} error={c.req.query('error')}>
       <form method="post" action="/admin/accounts" class="box row">
-        <label>電話番号<input name="phone" inputmode="tel" required /></label>
+        <label>メールアドレス（ログインに使う）<input name="email" type="email" required /></label>
+        <label>電話番号（連絡先）<input name="phone" inputmode="tel" required /></label>
         <label>名前<input name="display_name" /></label>
         <label>役割<select name="role"><option value="staff">staff（運営スタッフ）</option><option value="admin">admin（管理者）</option></select></label>
-        <button class="primary">追加</button>
+        <button class="primary">追加して招待を送る</button>
       </form>
+      <p class="muted">追加すると、そのメールアドレスに、端末を登録する招待リンク（24時間・1回だけ）を送ります。別の管理者の招待は、自分では出せません。ほかの管理者が出してください。</p>
       <table>
-        <thead><tr><th>電話番号</th><th>名前</th><th>役割</th><th>最後のログイン</th><th>状態</th></tr></thead>
+        <thead><tr><th>メールアドレス</th><th>電話番号</th><th>名前</th><th>役割</th><th>最後のログイン</th><th>状態</th></tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr>
-              <td>{r.phone}</td><td>{r.display_name}</td><td>{r.role}</td><td>{r.last_login_at?.slice(0, 10) ?? '—'}</td>
+              <td>{r.email ?? '—'}</td><td>{r.phone}</td><td>{r.display_name}</td><td>{r.role}</td><td>{r.last_login_at?.slice(0, 10) ?? '—'}</td>
               <td>
                 {r.is_active ? '有効' : '無効'}
                 {r.id !== c.get('staff').id ? (
                   <form method="post" action={`/admin/accounts/${r.id}`} style="display:inline;margin-left:8px">
                     <button name="active" value={r.is_active ? '0' : '1'}>{r.is_active ? '無効にする' : '有効にする'}</button>
+                  </form>
+                ) : null}
+                {r.id !== c.get('staff').id && r.is_active && r.email ? (
+                  <form method="post" action={`/admin/accounts/${r.id}/invite`} style="display:inline;margin-left:8px">
+                    <button>招待を作り直す（古い端末は解除）</button>
                   </form>
                 ) : null}
               </td>
@@ -396,15 +404,28 @@ tools.post('/accounts', async (c) => {
   if (c.get('staff').role !== 'admin') return c.text('管理者だけが使えます', 403);
   const f = await form(c);
   const phone = normalizePhone(f.get('phone'));
+  const email = normalizeEmail(f.get('email'));
   const role = f.get('role') === 'admin' ? 'admin' : 'staff';
   if (!/^0\d{9,10}$/.test(phone)) return back(c, 'accounts', 'error', '電話番号を確認してください');
+  if (!isEmail(email)) return back(c, 'accounts', 'error', 'メールアドレスを確認してください');
+  const account = { id: crypto.randomUUID(), email, display_name: f.get('display_name').trim() || null };
   try {
-    await c.env.DB.prepare('INSERT INTO owner_accounts (id, phone, role, display_name) VALUES (?, ?, ?, ?)')
-      .bind(crypto.randomUUID(), phone, role, f.get('display_name').trim() || null).run();
+    await c.env.DB.prepare('INSERT INTO owner_accounts (id, phone, email, role, display_name) VALUES (?, ?, ?, ?, ?)')
+      .bind(account.id, phone, email, role, account.display_name).run();
   } catch (e) {
     return back(c, 'accounts', 'error', friendly(e));
   }
-  return back(c, 'accounts', 'ok', '追加しました');
+  const url = await mailInvite(c.env, new URL(c.req.url).origin, 'staff', account, c.get('staff').id);
+  return back(c, 'accounts', 'ok', `追加しました。招待リンク（24時間・1回だけ）：${url}`);
+});
+
+tools.post('/accounts/:id/invite', async (c) => {
+  const id = c.req.param('id');
+  if (id === c.get('staff').id) return back(c, 'accounts', 'error', '自分の招待は、ほかの管理者に出してもらってください');
+  const account = await c.env.DB.prepare(`SELECT id, email, display_name FROM owner_accounts WHERE id = ? AND role IN ('staff','admin') AND is_active = 1 AND email IS NOT NULL`).bind(id).first<{ id: string; email: string; display_name: string | null }>();
+  if (!account) return back(c, 'accounts', 'error', '招待を出せるアカウントがありません');
+  const url = await mailInvite(c.env, new URL(c.req.url).origin, 'staff', account, c.get('staff').id);
+  return back(c, 'accounts', 'ok', `招待リンク（24時間・1回だけ。使うと古い端末は解除されます）：${url}`);
 });
 
 tools.post('/accounts/:id', async (c) => {

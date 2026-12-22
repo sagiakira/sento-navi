@@ -57,8 +57,8 @@ ins('notices', { id: 'n2', sento_id: 'umenoyu', title: '露天風呂を改修し
   ins('events', { id: `e${i + 1}`, sento_id: 'umenoyu', title, event_date, event_end_date, start_time, end_time, category, fee_text, detail, reservation_required: reservation_note ? 1 : 0, reservation_note }));
 
 // 開発用の運営アカウント（本番には入れない）
-ins('owner_accounts', { id: 'dev-admin', phone: '09000000000', role: 'admin', display_name: '開発用の管理者' });
-ins('owner_accounts', { id: 'dev-staff', phone: '09000000001', role: 'staff', display_name: '開発用のスタッフ' });
-ins('owner_accounts', { id: 'dev-owner', phone: '09000000002', role: 'owner', sento_id: 'umenoyu', display_name: '開発用のオーナー（梅の湯）' });
+ins('owner_accounts', { id: 'dev-admin', phone: '09000000000', email: 'admin@example.test', role: 'admin', display_name: '開発用の管理者' });
+ins('owner_accounts', { id: 'dev-staff', phone: '09000000001', email: 'staff@example.test', role: 'staff', display_name: '開発用のスタッフ' });
+ins('owner_accounts', { id: 'dev-owner', phone: '09000000002', email: 'owner@example.test', role: 'owner', sento_id: 'umenoyu', display_name: '開発用のオーナー（梅の湯）' });
 
 writeFileSync(new URL('sample.sql', import.meta.url), out.join('\n') + '\n');

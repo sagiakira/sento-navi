@@ -4,7 +4,7 @@ import {
 } from '../src/lib/billing';
 import { fakeNotifier, fakeProvider, type Notifier } from '../src/lib/pay';
 import app from '../src/index';
-import { asD1, createSampleDb } from './d1';
+import { asD1, createSampleDb, emailOf } from './d1';
 
 const ORIGIN = 'http://localhost';
 const OWNER = '09011110000';
@@ -39,8 +39,9 @@ function world() {
       return { status: res.status, location: decodeURIComponent(res.headers.get('location') ?? ''), html: await res.text() };
     };
     const signIn = async (phone: string, area: 'owner' | 'admin') => {
-      const code = /id="dev-code">(\d{6})</.exec((await send(`/${area}/login`, { phone })).html)![1]!;
-      return send(`/${area}/verify`, { phone, code });
+      const email = emailOf(db, phone);
+      const code = /id="dev-code">(\d{6})</.exec((await send(`/${area}/login`, { email })).html)![1]!;
+      return send(`/${area}/verify`, { email, code });
     };
     return { send, signIn };
   };

@@ -5,8 +5,8 @@ import type { Staff } from './auth';
 import type { Field, Value } from './fields';
 
 export type AdminEnv = {
-  Bindings: { DB: D1Database; DEV_SHOW_CODE?: string; BUCKET: R2Bucket; PAYMENT_PROVIDER?: string; NOTIFIER?: string; ALLOW_DEBUG_CLOCK?: string };
-  Variables: { staff: Staff };
+  Bindings: { DB: D1Database; DEV_SHOW_CODE?: string; BUCKET: R2Bucket; PAYMENT_PROVIDER?: string; NOTIFIER?: string; ALLOW_DEBUG_CLOCK?: string; ACCESS_TEAM_DOMAIN?: string; ACCESS_AUD?: string; ACCESS_JWKS?: string };
+  Variables: { staff: Staff; accessEmail?: string };
 };
 export type Ctx = Context<AdminEnv>;
 
@@ -71,7 +71,7 @@ export const Page: FC<PropsWithChildren<{ title: string; staff?: Staff; current?
               <a href={`/admin/${k}`} aria-current={p.current === k ? 'page' : undefined}>{label}</a>
             ))}
             <form method="post" action="/admin/logout">
-              <span>{p.staff.display_name ?? p.staff.phone}（{p.staff.role}）</span>
+              <span>{p.staff.display_name ?? p.staff.email ?? p.staff.phone}（{p.staff.role}）</span>
               <button>ログアウト</button>
             </form>
           </>

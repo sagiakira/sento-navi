@@ -74,7 +74,7 @@ const S=[
 <div class="row">
 <div class="card"><p class="num">1</p><h3>申請する</h3><p>「この銭湯は自分のお店です」と申請します。</p></div>
 <div class="card"><p class="num">2</p><h3>本人確認</h3><p>運営が確認の書類と照らし合わせて承認します。</p></div>
-<div class="card"><p class="num">3</p><h3>ログイン</h3><p>電話番号と、携帯電話に届く番号（SMS）で入ります。</p></div>
+<div class="card"><p class="num">3</p><h3>ログイン</h3><p>メールで届く招待から、お使いのスマホ・パソコンを登録します。登録した端末では、パスワードなしで入れます。</p></div>
 <div class="card"><p class="num">4</p><h3>直す</h3><p>お店の情報を確認して、必要なところを直します。</p></div>
 </div>
 <p class="note">内容の確認がすむまでと、2年目以降に契約していないお店のページには「お店の確認前の情報です」と表示されます。<br>難しいパスワードを覚える必要はありません。</p>`],

@@ -1,7 +1,9 @@
 // 運営管理画面：ログインと共通の保護、銭湯の一覧と編集
 import { Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
-import { SESSION_HOURS, iso, issueCode, login, logout, normalizePhone, staffOfSession } from './auth';
+import { SESSION_HOURS, describeDevice, iso, login, logout, normalizeEmail, peekInvite, redeemInvite, redeemRevokeAll, staffOfSession } from './auth';
+import { accessEmail, accessRequired } from '../lib/access';
+import { mailCode, notifyNewDevice } from '../lib/mail';
 import { toCsv } from './csv';
 import { edit } from './edit';
 import { all, insert, logRow } from './data';
@@ -26,49 +28,105 @@ admin.use('*', async (c, next) => {
   c.header('Referrer-Policy', 'same-origin');
 });
 
+// Cloudflare Access を設定している場合は、Access を通ったアクセスだけを受け付ける
+admin.use('*', async (c, next) => {
+  if (!accessRequired(c.env)) return next();
+  const email = await accessEmail(c.env, c.req.header('Cf-Access-Jwt-Assertion'));
+  if (!email) return c.text('運営画面は、Cloudflare Access を通ったアクセスだけが使えます', 403);
+  c.set('accessEmail', email);
+  await next();
+});
+
+/** Access を使うときは、Access で確認されたメールアドレスと、アカウントのメールアドレスが同じ人だけを通す */
+const sameAsAccess = (c: Ctx, email: string | null) => !accessRequired(c.env) || (!!email && email === c.get('accessEmail'));
+
 const LoginPage = ({ error }: { error?: string }) => (
   <Page title="ログイン" error={error}>
     <form method="post" action="/admin/login" class="box row">
-      <label>電話番号<input name="phone" inputmode="tel" autocomplete="tel" required /></label>
-      <button class="primary">認証コードを送る</button>
+      <label>メールアドレス<input name="email" type="email" inputmode="email" autocomplete="email" required /></label>
+      <button class="primary">ログインコードを送る</button>
     </form>
+    <p class="muted">はじめての方は、管理者から届いた招待のメールのリンクを開いてください。</p>
   </Page>
 );
-const VerifyPage = ({ phone, code, error }: { phone: string; code?: string | null; error?: string }) => (
-  <Page title="認証コードの入力" error={error}>
+const VerifyPage = ({ email, code, error }: { email: string; code?: string | null; error?: string }) => (
+  <Page title="ログインコードの入力" error={error}>
     <div class="box">
-      <p>登録されている番号なら、認証コードを送りました。5分以内に入力してください。</p>
+      <p>登録されているメールアドレスなら、6桁のコードを送りました。10分以内に入力してください。</p>
       {code ? <p class="warn">開発環境の表示：コードは <b id="dev-code">{code}</b></p> : null}
       <form method="post" action="/admin/verify" class="row">
-        <input type="hidden" name="phone" value={phone} />
-        <label>認証コード（6桁）<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength={6} required /></label>
+        <input type="hidden" name="email" value={email} />
+        <label>コード（6桁）<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength={6} required /></label>
         <button class="primary">ログイン</button>
       </form>
-      <p><a href="/admin/login">番号を入れ直す</a></p>
+      <p><a href="/admin/login">メールアドレスを入れ直す</a></p>
     </div>
   </Page>
 );
 
+const keep = (c: Ctx, token: string) =>
+  setCookie(c, COOKIE, token, { path: '/admin', httpOnly: true, sameSite: 'Strict', secure: new URL(c.req.url).protocol === 'https:', maxAge: SESSION_HOURS * 3600 });
+const labelOf = (c: Ctx) => describeDevice(c.req.header('User-Agent'));
+
 admin.get('/login', (c) => c.html(<LoginPage />));
 admin.post('/login', async (c) => {
-  const phone = normalizePhone((await form(c)).get('phone'));
-  // SMS の送信事業者が決まるまで、コードを届けられるのは開発環境の画面表示だけ
-  if (c.env.DEV_SHOW_CODE !== '1') return c.html(<LoginPage error="SMSの送信が未設定のため、認証コードを送れません" />, 503);
-  return c.html(<VerifyPage phone={phone} code={await issueCode(c.env.DB, phone)} />);
+  const email = normalizeEmail((await form(c)).get('email'));
+  const sent = await mailCode(c.env, email, 'staff');
+  if (!sent.ok) return c.html(<LoginPage error="メールの送信が未設定のため、ログインコードを送れません" />, 503);
+  return c.html(<VerifyPage email={email} code={sent.devCode} />);
 });
 admin.post('/verify', async (c) => {
   const f = await form(c);
-  const phone = normalizePhone(f.get('phone'));
-  const token = await login(c.env.DB, phone, f.get('code').trim());
-  if (!token) return c.html(<VerifyPage phone={phone} error="コードが違うか、期限が切れています" />, 401);
-  setCookie(c, COOKIE, token, { path: '/admin', httpOnly: true, sameSite: 'Lax', secure: new URL(c.req.url).protocol === 'https:', maxAge: SESSION_HOURS * 3600 });
+  const email = normalizeEmail(f.get('email'));
+  const token = sameAsAccess(c, email) ? await login(c.env.DB, email, f.get('code').trim(), 'staff', labelOf(c)) : null;
+  if (!token) return c.html(<VerifyPage email={email} error="コードが違うか、期限が切れています" />, 401);
+  keep(c, token);
+  const acc = await c.env.DB.prepare('SELECT id FROM owner_accounts WHERE email = ?').bind(email).first<{ id: string }>();
+  if (acc) await notifyNewDevice(c.env, new URL(c.req.url).origin, acc.id, 'staff');
   return c.redirect('/admin/stores', 303);
 });
+
+// 招待リンク：開いただけでは使わず、ボタンを押したときに端末を登録する
+admin.get('/invite/:token', async (c) => {
+  const invite = await peekInvite(c.env.DB, c.req.param('token'), 'register', 'staff');
+  if (!invite) return c.html(<LoginPage error="この招待リンクは、期限が切れているか、使用済みです。管理者に作り直してもらってください" />, 410);
+  return c.html(
+    <Page title="この端末を登録する">
+      <form method="post" class="box">
+        <p>{invite.display_name ?? 'あなた'}さんの端末として、このブラウザを登録します。身に覚えがなければ、閉じてください。</p>
+        <p><button class="primary">この端末を登録する</button></p>
+      </form>
+    </Page>,
+  );
+});
+admin.post('/invite/:token', async (c) => {
+  const invite = await peekInvite(c.env.DB, c.req.param('token'), 'register', 'staff');
+  const done = invite && sameAsAccess(c, invite.email) ? await redeemInvite(c.env.DB, c.req.param('token'), 'register', 'staff', labelOf(c)) : null;
+  if (!done) return c.html(<LoginPage error="この招待リンクは使えません" />, 410);
+  keep(c, done.token);
+  await notifyNewDevice(c.env, new URL(c.req.url).origin, done.accountId, 'staff');
+  return c.redirect('/admin/stores', 303);
+});
+
+// 「全端末を解除」のリンク（新しい端末のお知らせメールにある）
+admin.get('/revoke/:token', (c) => c.html(
+  <Page title="すべての端末を解除する">
+    <form method="post" class="box">
+      <p>このアカウントでログインしているすべての端末を解除します。そのあと、招待を作り直してもらうまで、ログインできません。</p>
+      <p><button class="primary">すべての端末を解除する</button></p>
+    </form>
+  </Page>,
+));
+admin.post('/revoke/:token', async (c) =>
+  (await redeemRevokeAll(c.env.DB, c.req.param('token')))
+    ? c.html(<Page title="解除しました">すべての端末を解除しました。管理者に連絡して、招待を作り直してもらってください。</Page>)
+    : c.html(<LoginPage error="このリンクは使えません" />, 410));
 
 admin.use('*', async (c, next) => {
   const token = getCookie(c, COOKIE);
   const staff = token ? await staffOfSession(c.env.DB, token) : null;
   if (!staff) return c.redirect('/admin/login', 303);
+  if (!sameAsAccess(c, staff.email)) return c.text('Access で確認されたメールアドレスと、アカウントが一致しません', 403);
   c.set('staff', staff);
   await next();
 });

@@ -2,7 +2,9 @@
 import { Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { raw } from 'hono/html';
-import { OWNER_SESSION_DAYS, iso, issueCode, login, logout, normalizePhone, ownerOfSession } from '../admin/auth';
+import { ADD_DEVICE_MINUTES, OWNER_SESSION_DAYS, confirmWithCode, createInvite, describeDevice, devicesOf, iso, login, logout, normalizeEmail, ownerOfSession, peekInvite, recentlyConfirmed, redeemInvite, redeemRevokeAll, revokeDevice } from '../admin/auth';
+import { getNotifier } from '../lib/pay';
+import { mailCode, notifyNewDevice } from '../lib/mail';
 import { all, friendly, save, snapshot, type Kind } from '../admin/data';
 import { FacilityFields, HoursForm, PriceFields, parseFacility, parseHours, parsePrice } from '../admin/edit';
 import { BASIC, labelOf, parseField, type Value, type Values } from '../admin/fields';
@@ -27,47 +29,90 @@ owner.use('*', async (c, next) => {
 });
 
 const keep = (c: Ctx, token: string) =>
-  setCookie(c, COOKIE, token, { path: '/owner', httpOnly: true, sameSite: 'Lax', secure: new URL(c.req.url).protocol === 'https:', maxAge: OWNER_SESSION_DAYS * 86_400 });
+  setCookie(c, COOKIE, token, { path: '/owner', httpOnly: true, sameSite: 'Strict', secure: new URL(c.req.url).protocol === 'https:', maxAge: OWNER_SESSION_DAYS * 86_400 });
+const deviceLabel = (c: Ctx) => describeDevice(c.req.header('User-Agent'));
 
 const LoginPage = ({ error }: { error?: string }) => (
   <Page title="ログイン" error={error}>
     <form method="post" action="/owner/login" class="box">
-      <label>携帯電話の番号<input name="phone" inputmode="tel" autocomplete="tel" required /></label>
-      <p><button class="primary big">認証コードを送る</button></p>
+      <label>メールアドレス<input name="email" type="email" inputmode="email" autocomplete="email" required /></label>
+      <p><button class="primary big">ログインコードを送る</button></p>
     </form>
-    <p class="muted">コードを送れるのは、1分に1回、1日5回までです。</p>
-    <p>はじめての方は、お店の公開ページの「オーナーの方へ」から申請してください。</p>
+    <p class="muted">コードを送れるのは、1分に1回、1日5回までです。登録した端末では、このコードは要りません。</p>
+    <p>はじめての方は、お店の公開ページの「オーナーの方へ」から申請してください。承認されると、登録したメールアドレスに招待のメールが届きます。</p>
   </Page>
 );
-const VerifyPage = ({ phone, code, error }: { phone: string; code?: string | null; error?: string }) => (
-  <Page title="認証コードの入力" error={error}>
+const VerifyPage = ({ email, code, error }: { email: string; code?: string | null; error?: string }) => (
+  <Page title="ログインコードの入力" error={error}>
     <div class="box">
-      <p>登録されている番号なら、ショートメッセージ（SMS）で6桁の数字を送りました。5分以内に入力してください。</p>
+      <p>登録されているメールアドレスなら、6桁の数字をメールで送りました。10分以内に入力してください。</p>
       {code ? <p class="warn">開発環境の表示：コードは <b id="dev-code">{code}</b></p> : null}
       <form method="post" action="/owner/verify">
-        <input type="hidden" name="phone" value={phone} />
+        <input type="hidden" name="email" value={email} />
         <label>6桁の数字<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength={6} required /></label>
         <p><button class="primary big">ログイン</button></p>
       </form>
-      <p><a href="/owner/login">番号を入れ直す</a></p>
+      <p><a href="/owner/login">メールアドレスを入れ直す</a></p>
     </div>
   </Page>
 );
 
 owner.get('/login', (c) => c.html(<LoginPage />));
 owner.post('/login', async (c) => {
-  const phone = normalizePhone((await form(c)).get('phone'));
-  if (c.env.DEV_SHOW_CODE !== '1') return c.html(<LoginPage error="SMSの送信が未設定のため、認証コードを送れません" />, 503);
-  return c.html(<VerifyPage phone={phone} code={await issueCode(c.env.DB, phone, 'owner')} />);
+  const email = normalizeEmail((await form(c)).get('email'));
+  const sent = await mailCode(c.env, email, 'owner');
+  if (!sent.ok) return c.html(<LoginPage error="メールの送信が未設定のため、ログインコードを送れません" />, 503);
+  return c.html(<VerifyPage email={email} code={sent.devCode} />);
 });
 owner.post('/verify', async (c) => {
   const f = await form(c);
-  const phone = normalizePhone(f.get('phone'));
-  const token = await login(c.env.DB, phone, f.get('code').trim(), 'owner');
-  if (!token) return c.html(<VerifyPage phone={phone} error="数字が違うか、期限が切れています" />, 401);
+  const email = normalizeEmail(f.get('email'));
+  const token = await login(c.env.DB, email, f.get('code').trim(), 'owner', deviceLabel(c));
+  if (!token) return c.html(<VerifyPage email={email} error="数字が違うか、期限が切れています" />, 401);
   keep(c, token);
+  const acc = await c.env.DB.prepare('SELECT id FROM owner_accounts WHERE email = ?').bind(email).first<{ id: string }>();
+  if (acc) await notifyNewDevice(c.env, new URL(c.req.url).origin, acc.id, 'owner');
   return c.redirect('/owner', 303);
 });
+
+// 招待リンク（運営が出す）と、端末の追加リンク（登録済みの端末が出す）。開いただけでは使わず、ボタンで登録する
+const INVITE_KINDS = { invite: 'register', add: 'add_device' } as const;
+for (const [path, purpose] of Object.entries(INVITE_KINDS)) {
+  owner.get(`/${path}/:token`, async (c) => {
+    const invite = await peekInvite(c.env.DB, c.req.param('token'), purpose, 'owner');
+    if (!invite) return c.html(<LoginPage error="このリンクは、期限が切れているか、使用済みです。運営か、登録済みの端末から作り直してください" />, 410);
+    return c.html(
+      <Page title="この端末を登録する">
+        <form method="post" class="box">
+          <p>{invite.display_name ?? 'あなた'}さんの端末として、このスマホ・パソコンを登録します。身に覚えがなければ、閉じてください。</p>
+          {purpose === 'register' ? <p class="muted">この招待を使うと、これまで登録していた端末はすべて解除されます。</p> : null}
+          <p><button class="primary big">この端末を登録する</button></p>
+        </form>
+      </Page>,
+    );
+  });
+  owner.post(`/${path}/:token`, async (c) => {
+    const done = await redeemInvite(c.env.DB, c.req.param('token'), purpose, 'owner', deviceLabel(c));
+    if (!done) return c.html(<LoginPage error="このリンクは使えません" />, 410);
+    keep(c, done.token);
+    await notifyNewDevice(c.env, new URL(c.req.url).origin, done.accountId, 'owner');
+    return c.redirect('/owner', 303);
+  });
+}
+
+// 「全端末を解除」のリンク（新しい端末のお知らせメールにある）
+owner.get('/revoke/:token', (c) => c.html(
+  <Page title="すべての端末を解除する">
+    <form method="post" class="box">
+      <p>このアカウントでログインしているすべての端末を解除します。そのあと、運営に連絡して、招待を作り直してもらってください。</p>
+      <p><button class="primary big">すべての端末を解除する</button></p>
+    </form>
+  </Page>,
+));
+owner.post('/revoke/:token', async (c) =>
+  (await redeemRevokeAll(c.env.DB, c.req.param('token')))
+    ? c.html(<Page title="解除しました">すべての端末を解除しました。運営に連絡して、招待を作り直してもらってください。</Page>)
+    : c.html(<LoginPage error="このリンクは使えません" />, 410));
 
 /** ログインしているアカウントが扱える店舗だけを載せる。ここ以外で権限を広げない */
 owner.use('*', async (c, next) => {
@@ -88,6 +133,100 @@ owner.post('/logout', async (c) => {
   deleteCookie(c, COOKIE, { path: '/owner' });
   return c.redirect('/owner/login', 303);
 });
+// ---- 重要な操作の再確認（メールのコード）。契約・解約・端末の変更の前に求める ----
+const sessionToken = (c: Ctx) => getCookie(c, COOKIE)!;
+const needsConfirm = /^\/owner\/(devices\/(add|revoke)|s\/[^/]+\/contract\/(apply|card|cancel|undo))$/;
+owner.use('*', async (c, next) => {
+  if (c.req.method !== 'POST' || !needsConfirm.test(new URL(c.req.url).pathname)) return next();
+  if (await recentlyConfirmed(c.env.DB, sessionToken(c))) return next();
+  const back = c.req.path.startsWith('/owner/devices') ? '/owner/devices' : c.req.path.replace(/\/[^/]+$/, '');
+  return c.redirect(`/owner/confirm?next=${encodeURIComponent(back)}`, 303);
+});
+
+const safeNext = (v: string | undefined) => (v && /^\/owner\/[A-Za-z0-9/_-]*$/.test(v) ? v : '/owner');
+const ConfirmPage = ({ next, sent, code, error }: { next: string; sent: boolean; code?: string | null; error?: string }) => (
+  <Page title="確認のコード" error={error}>
+    <div class="box">
+      <p>大切な操作のため、登録したメールアドレスに送る6桁の数字で、確認をお願いします。</p>
+      {sent ? (
+        <form method="post" action="/owner/confirm">
+          <input type="hidden" name="next" value={next} />
+          {code ? <p class="warn">開発環境の表示：コードは <b id="dev-code">{code}</b></p> : null}
+          <label>6桁の数字<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength={6} required /></label>
+          <p><button class="primary big">確認する</button></p>
+        </form>
+      ) : (
+        <form method="post" action="/owner/confirm/send">
+          <input type="hidden" name="next" value={next} />
+          <p><button class="primary big">確認のコードを送る</button></p>
+        </form>
+      )}
+    </div>
+  </Page>
+);
+owner.get('/confirm', (c) => c.html(<ConfirmPage next={safeNext(c.req.query('next'))} sent={false} />));
+owner.post('/confirm/send', async (c) => {
+  const f = await form(c);
+  const sent = await mailCode(c.env, c.get('owner').email ?? '', 'owner', 'confirm');
+  if (!sent.ok) return c.html(<ConfirmPage next={safeNext(f.get('next'))} sent={false} error="メールの送信が未設定のため、コードを送れません" />, 503);
+  return c.html(<ConfirmPage next={safeNext(f.get('next'))} sent code={sent.devCode} />);
+});
+owner.post('/confirm', async (c) => {
+  const f = await form(c);
+  const next = safeNext(f.get('next'));
+  if (!(await confirmWithCode(c.env.DB, sessionToken(c), c.get('owner').email ?? '', f.get('code').trim()))) {
+    return c.html(<ConfirmPage next={next} sent error="数字が違うか、期限が切れています" />, 401);
+  }
+  return c.redirect(`${next}?ok=${encodeURIComponent('確認しました。もう一度、操作してください')}`, 303);
+});
+
+// ---- 端末の管理 ----
+owner.get('/devices', async (c) => {
+  const devices = await devicesOf(c.env.DB, c.get('owner').id, sessionToken(c));
+  const url = c.req.query('link');
+  return c.html(
+    <Page title="端末の管理" ok={c.req.query('ok')} error={c.req.query('error')}>
+      <div class="box">
+        <h2>登録している端末</h2>
+        <p class="muted">登録した端末では、ログインコードなしで入れます。使っていない端末や、心当たりのない端末は解除してください。</p>
+        <table>
+          <thead><tr><th>端末</th><th>登録した日</th><th>最後に使った日</th><th></th></tr></thead>
+          <tbody>
+            {devices.map((d) => (
+              <tr>
+                <td>{d.label ?? '（不明）'}{d.current ? '　← いま使っている端末' : ''}</td>
+                <td>{d.created_at.slice(0, 10)}</td>
+                <td>{(d.last_seen_at ?? d.created_at).slice(0, 10)}</td>
+                <td>{d.current ? null : <form method="post" action="/owner/devices/revoke"><input type="hidden" name="id" value={d.id} /><button>解除</button></form>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div class="box">
+        <h2>別の端末を追加する</h2>
+        <p>パソコンとスマホなど、もう1台を登録します。登録のメールアドレスに、{ADD_DEVICE_MINUTES}分だけ使えるリンクを送ります。追加したい端末でメールを開いて、リンクを押してください。</p>
+        <form method="post" action="/owner/devices/add"><button class="primary">リンクをメールで送る</button></form>
+        {url ? <p class="warn">開発環境の表示：<a id="add-link" href={url}>{url}</a></p> : null}
+      </div>
+    </Page>,
+  );
+});
+owner.post('/devices/revoke', async (c) => {
+  await revokeDevice(c.env.DB, c.get('owner').id, (await form(c)).get('id'));
+  return c.redirect(`/owner/devices?ok=${encodeURIComponent('解除しました')}`, 303);
+});
+owner.post('/devices/add', async (c) => {
+  const account = c.get('owner');
+  const token = await createInvite(c.env.DB, account.id, 'add_device', account.id);
+  const link = `${new URL(c.req.url).origin}/owner/add/${token}`;
+  const notifier = getNotifier(c.env);
+  if (notifier && account.email) await notifier.send(account.email, `【銭湯ナビ】別の端末を登録するリンクです（${ADD_DEVICE_MINUTES}分・1回だけ使えます）。\n${link}\n\n心当たりがない場合は、このメールを無視してください。`, '【銭湯ナビ】端末の追加');
+  if (!notifier && c.env.DEV_SHOW_CODE !== '1') return c.redirect(`/owner/devices?error=${encodeURIComponent('メールの送信が未設定のため、リンクを送れません')}`, 303);
+  const dev = c.env.DEV_SHOW_CODE === '1' ? `&link=${encodeURIComponent(link)}` : '';
+  return c.redirect(`/owner/devices?ok=${encodeURIComponent('メールを送りました')}${dev}`, 303);
+});
+
 owner.get('/', (c) => {
   const [first] = c.get('stores');
   return first ? c.redirect(`/owner/s/${first.id}`) : c.html(<Page title="管理する銭湯がありません">運営にお問い合わせください。</Page>);

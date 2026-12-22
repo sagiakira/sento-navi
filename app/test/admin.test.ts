@@ -2,11 +2,12 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { IMPORT_HEADERS, parseCsv, toCsv } from '../src/admin/csv';
 import app from '../src/index';
-import { asD1, createSampleDb } from './d1';
+import { asD1, createSampleDb, emailOf } from './d1';
 
 const ORIGIN = 'http://localhost';
 const ADMIN = '09000000000';
 const STAFF = '09000000001';
+const ADMIN_EMAIL = 'admin@example.test';
 
 function client(db: DatabaseSync = createSampleDb(), dev = true, d1: D1Database = asD1(db)) {
   const env = { DB: d1, ...(dev ? { DEV_SHOW_CODE: '1', ALLOW_DEBUG_CLOCK: '1' } : {}) };
@@ -24,9 +25,10 @@ function client(db: DatabaseSync = createSampleDb(), dev = true, d1: D1Database 
     return { status: res.status, location: decodeURIComponent(res.headers.get('location') ?? ''), html: await res.text() };
   };
   const signIn = async (phone = ADMIN) => {
-    const page = await send('/admin/login', { phone });
+    const email = emailOf(db, phone);
+    const page = await send('/admin/login', { email });
     const code = /id="dev-code">(\d{6})</.exec(page.html)![1]!;
-    return send('/admin/verify', { phone, code });
+    return send('/admin/verify', { email, code });
   };
   const one = (sql: string) => ({ ...db.prepare(sql).get() }) as Record<string, unknown>;
   return { db, send, signIn, one };
@@ -44,22 +46,22 @@ describe('ログイン', () => {
     await c.send('/admin/logout', {});
     expect((await c.send('/admin/stores')).status).toBe(303);
   });
-  it('登録のない番号にはコードを作らず、画面の違いを見せない', async () => {
+  it('登録のないメールアドレスにはコードを作らず、画面の違いを見せない', async () => {
     const c = client();
-    const r = await c.send('/admin/login', { phone: '08011112222' });
+    const r = await c.send('/admin/login', { email: 'nobody@example.test' });
     expect(r.status).toBe(200);
     expect(r.html).not.toContain('dev-code');
-    expect(c.one('SELECT COUNT(*) AS n FROM sms_codes').n).toBe(0);
+    expect(c.one('SELECT COUNT(*) AS n FROM login_codes').n).toBe(0);
   });
   it('5回間違えたコードは使えず、送り直しは1分に1回まで', async () => {
     const c = client();
-    const code = /id="dev-code">(\d{6})</.exec((await c.send('/admin/login', { phone: ADMIN })).html)![1]!;
-    for (let i = 0; i < 5; i++) expect((await c.send('/admin/verify', { phone: ADMIN, code: code === '000000' ? '111111' : '000000' })).status).toBe(401);
-    expect((await c.send('/admin/verify', { phone: ADMIN, code })).status).toBe(401);
-    expect((await c.send('/admin/login', { phone: ADMIN })).html).not.toContain('dev-code');
+    const code = /id="dev-code">(\d{6})</.exec((await c.send('/admin/login', { email: ADMIN_EMAIL })).html)![1]!;
+    for (let i = 0; i < 5; i++) expect((await c.send('/admin/verify', { email: ADMIN_EMAIL, code: code === '000000' ? '111111' : '000000' })).status).toBe(401);
+    expect((await c.send('/admin/verify', { email: ADMIN_EMAIL, code })).status).toBe(401);
+    expect((await c.send('/admin/login', { email: ADMIN_EMAIL })).html).not.toContain('dev-code');
   });
   it('開発の指定がない環境では、コードを画面に出さない', async () => {
-    const r = await client(createSampleDb(), false).send('/admin/login', { phone: ADMIN });
+    const r = await client(createSampleDb(), false).send('/admin/login', { email: ADMIN_EMAIL });
     expect(r.status).toBe(503);
     expect(r.html).not.toContain('dev-code');
   });

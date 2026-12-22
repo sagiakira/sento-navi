@@ -9,8 +9,13 @@ export function createDb(): DatabaseSync {
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
     db.exec(readFileSync(new URL(file, dir), 'utf8'));
   }
+  // テスト用：メールアドレスなしで作ったアカウントには、電話番号から決めたメールアドレスを付ける
+  db.exec("CREATE TRIGGER test_default_email AFTER INSERT ON owner_accounts WHEN NEW.email IS NULL BEGIN UPDATE owner_accounts SET email = NEW.phone || '@example.test' WHERE id = NEW.id; END");
   return db;
 }
+
+/** テスト用：電話番号から、そのアカウントのメールアドレスを引く（なければ存在しないアドレス） */
+export const emailOf = (db: DatabaseSync, phone: string) => (db.prepare('SELECT email FROM owner_accounts WHERE phone = ?').get(phone) as { email: string } | undefined)?.email ?? `${phone}@nobody.test`;
 
 export function asD1(db: DatabaseSync): D1Database {
   type Statement = { run: () => Promise<unknown>; runSync: () => void };
@@ -18,7 +23,7 @@ export function asD1(db: DatabaseSync): D1Database {
     bind: (...next: (string | number | null)[]) => statement(sql, next),
     all: async () => ({ results: db.prepare(sql).all(...args) }),
     first: async () => db.prepare(sql).get(...args) ?? null,
-    run: async () => db.prepare(sql).run(...args),
+    run: async () => { const r = db.prepare(sql).run(...args); return { ...r, meta: { changes: Number(r.changes) } }; },
     runSync: () => void db.prepare(sql).run(...args),
   });
   const batch = async (statements: Statement[]) => {

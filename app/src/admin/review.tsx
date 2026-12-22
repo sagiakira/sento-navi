@@ -2,6 +2,7 @@
 import { Hono } from 'hono';
 import { iso } from './auth';
 import { all, insert, logRow } from './data';
+import { mailInvite } from '../lib/mail';
 import { Page, form, type AdminEnv, type Ctx } from './ui';
 
 export const review = new Hono<AdminEnv>();
@@ -9,7 +10,7 @@ export const review = new Hono<AdminEnv>();
 const go = (c: Ctx, path: string, key: 'ok' | 'error', m: string) => c.redirect(`/admin${path}?${key}=${encodeURIComponent(m)}`, 303);
 
 type Claim = {
-  id: string; sento_id: string; name: string; applicant_name: string; applicant_phone: string; applicant_role: string | null;
+  id: string; sento_id: string; name: string; applicant_name: string; applicant_phone: string; applicant_email: string | null; applicant_role: string | null;
   evidence_url: string | null; status: 'pending' | 'approved' | 'rejected'; reject_reason: string | null; reviewed_at: string | null; owners: number;
 };
 const STATUS = { pending: '確認待ち', approved: '承認', rejected: '却下' };
@@ -25,7 +26,7 @@ review.get('/claims', async (c) => {
         <div class="box">
           <p>
             <b><a href={`/admin/stores/${q.sento_id}`}>{q.name}</a></b>　{STATUS[q.status]}<br />
-            {q.applicant_name}（{q.applicant_role ?? '立場の入力なし'}）　{q.applicant_phone}
+            {q.applicant_name}（{q.applicant_role ?? '立場の入力なし'}）　{q.applicant_phone}　{q.applicant_email ?? 'メールなし'}
           </p>
           {q.evidence_url ? <p><a href={`/admin/claims/${q.id}/evidence`} target="_blank">本人確認の資料を開く</a></p> : null}
           {q.status === 'rejected' ? <p>却下の理由：{q.reject_reason}</p> : null}
@@ -64,10 +65,11 @@ type Account = { id: string; role: string; sento_id: string | null; group_id: st
 review.post('/claims/:id/approve', async (c) => {
   const db = c.env.DB;
   const claim = await db.prepare(
-    `SELECT q.id, q.sento_id, q.applicant_name, q.applicant_phone, s.name, s.group_id FROM owner_claims q JOIN sento s ON s.id = q.sento_id WHERE q.id = ? AND q.status = 'pending'`,
-  ).bind(c.req.param('id')).first<{ id: string; sento_id: string; applicant_name: string; applicant_phone: string; name: string; group_id: string | null }>();
+    `SELECT q.id, q.sento_id, q.applicant_name, q.applicant_phone, q.applicant_email, s.name, s.group_id FROM owner_claims q JOIN sento s ON s.id = q.sento_id WHERE q.id = ? AND q.status = 'pending'`,
+  ).bind(c.req.param('id')).first<{ id: string; sento_id: string; applicant_name: string; applicant_phone: string; applicant_email: string | null; name: string; group_id: string | null }>();
   if (!claim) return go(c, '/claims', 'error', 'この申請は処理済みです');
-  const account = await db.prepare('SELECT id, role, sento_id, group_id FROM owner_accounts WHERE phone = ?').bind(claim.applicant_phone).first<Account>();
+  if (!claim.applicant_email) return go(c, '/claims', 'error', 'メールアドレスのない申請です。却下して、申請し直してもらってください');
+  const account = await db.prepare('SELECT id, role, sento_id, group_id FROM owner_accounts WHERE email = ? OR phone = ?').bind(claim.applicant_email, claim.applicant_phone).first<Account>();
   if (account && account.role !== 'owner' && account.role !== 'group_owner') return go(c, '/claims', 'error', '運営の番号は、オーナーに使えません');
 
   const statements: D1PreparedStatement[] = [];
@@ -75,7 +77,7 @@ review.post('/claims/:id/approve', async (c) => {
   if (!account) {
     accountId = crypto.randomUUID();
     statements.push(insert(db, 'owner_accounts', [{
-      id: accountId, phone: claim.applicant_phone, role: 'owner', sento_id: claim.sento_id, group_id: null, display_name: claim.applicant_name,
+      id: accountId, phone: claim.applicant_phone, email: claim.applicant_email, role: 'owner', sento_id: claim.sento_id, group_id: null, display_name: claim.applicant_name,
     }]));
   } else if (account.sento_id !== claim.sento_id) {
     let groupId = account.group_id;
@@ -95,13 +97,18 @@ review.post('/claims/:id/approve', async (c) => {
     }
     statements.push(db.prepare('UPDATE sento SET group_id = ? WHERE id = ?').bind(groupId, claim.sento_id));
   }
-  if (account) statements.push(db.prepare('UPDATE owner_accounts SET is_active = 1 WHERE id = ?').bind(account.id));
+  if (account) statements.push(db.prepare('UPDATE owner_accounts SET is_active = 1, email = COALESCE(email, ?) WHERE id = ?').bind(claim.applicant_email, account.id));
   statements.push(
     db.prepare(`UPDATE owner_claims SET status = 'approved', reviewed_by = ?, reviewed_at = ?, created_account_id = ? WHERE id = ?`)
       .bind(c.get('staff').id, iso(), accountId!, claim.id),
   );
   await db.batch(statements);
-  return go(c, '/claims', 'ok', `${claim.name} のオーナーを承認しました。申請者に連絡してください`);
+  // 新しいアカウントには、端末を登録する招待リンクをメールで送る（リンクは画面にも出して、手渡しもできる）
+  if (!account) {
+    const url = await mailInvite(c.env, new URL(c.req.url).origin, 'owner', { id: accountId!, email: claim.applicant_email, display_name: claim.applicant_name }, c.get('staff').id);
+    return go(c, '/claims', 'ok', `${claim.name} のオーナーを承認しました。招待のメールを送りました。招待リンク（24時間・1回だけ）：${url}`);
+  }
+  return go(c, '/claims', 'ok', `${claim.name} を、既存のオーナーのアカウントに追加しました`);
 });
 
 review.post('/claims/:id/reject', async (c) => {

@@ -243,7 +243,7 @@ export async function nextQuote(db: D1Database, payer: string, tiers: Tier[], pr
 
 // ---- 予告 ----
 
-export type NoticeTarget = { account_id: string; phone: string; sento_id: string; name: string };
+export type NoticeTarget = { account_id: string; email: string; sento_id: string; name: string };
 
 export const paidNoticeBody = (s: Settings, name: string) =>
   `【銭湯ナビ】${name}の掲載は、${s.paid_start_date}から月額${s.monthly_price}円（税込）の契約の店舗だけが、紹介文・写真・お知らせ・イベントを公開できるようになります。契約しない場合は、店名・住所・電話・営業時間・臨時休業日・料金・設備・地図だけの掲載になります（データは残ります）。自動では請求しません。オーナー画面の「契約・請求」から申し込めます。`;
@@ -251,9 +251,9 @@ export const paidNoticeBody = (s: Settings, name: string) =>
 /** 予告をまだ送っていないオーナー。グループのオーナーは、所属する店舗のうち先頭の1店舗の名前で送る */
 export async function pendingNotices(db: D1Database, retryAfter: string, kind: 'paid_start' | 'price_change' = 'paid_start') {
   return all<NoticeTarget>(db,
-    `SELECT a.id AS account_id, a.phone, s.id AS sento_id, s.name FROM owner_accounts a
+    `SELECT a.id AS account_id, a.email, s.id AS sento_id, s.name FROM owner_accounts a
        JOIN sento s ON s.id = CASE WHEN a.role = 'owner' THEN a.sento_id ELSE (SELECT MIN(x.id) FROM sento x WHERE x.group_id = a.group_id) END
-      WHERE a.is_active = 1 AND a.role IN ('owner','group_owner') AND s.status = 'published'
+      WHERE a.is_active = 1 AND a.email IS NOT NULL AND a.role IN ('owner','group_owner') AND s.status = 'published'
         AND NOT EXISTS (SELECT 1 FROM notification_logs n WHERE n.account_id = a.id AND n.kind = ? AND (n.status = 'sent' OR n.sent_at > ?))
         AND NOT EXISTS (SELECT 1 FROM contracts c WHERE c.status = 'active' AND (c.sento_id = s.id OR c.sento_id IN (SELECT y.id FROM sento y WHERE y.group_id = a.group_id)))
       ORDER BY a.id LIMIT 200`, kind, retryAfter);
@@ -266,7 +266,8 @@ export async function sendNotices(db: D1Database, notifier: Notifier | null, tod
   if (!notifier || !settings || daysBetween(today, settings.paid_start_date) > NOTICE_DAYS || today >= settings.paid_start_date) return out;
   for (const t of (await pendingNotices(db, new Date(Date.now() - 86_400_000).toISOString().slice(0, 19) + 'Z')).slice(0, limit)) {
     const body = paidNoticeBody(settings, t.name);
-    const r = await notifier.send(t.phone, body);
+    const subject = '【銭湯ナビ】有料の開始のお知らせ';
+    const r = await notifier.send(t.email, body, subject);
     await insert(db, 'notification_logs', [{
       id: crypto.randomUUID(), sento_id: t.sento_id, account_id: t.account_id, kind: 'paid_start', status: r.ok ? 'sent' : 'failed', body, sent_at: iso(),
     }]).run();
@@ -285,15 +286,16 @@ export async function sendPriceNotices(db: D1Database, notifier: Notifier | null
   if (!notifier || !settings?.next_price || !settings.next_price_from || settings.next_price <= settings.monthly_price) return out;
   const retryAfter = new Date(Date.now() - 86_400_000).toISOString().slice(0, 19) + 'Z';
   const targets = await all<NoticeTarget>(db,
-    `SELECT a.id AS account_id, a.phone, s.id AS sento_id, s.name FROM owner_accounts a
+    `SELECT a.id AS account_id, a.email, s.id AS sento_id, s.name FROM owner_accounts a
        JOIN sento s ON s.id = CASE WHEN a.role = 'owner' THEN a.sento_id ELSE (SELECT MIN(x.id) FROM sento x WHERE x.group_id = a.group_id) END
-      WHERE a.is_active = 1 AND a.role IN ('owner','group_owner')
+      WHERE a.is_active = 1 AND a.email IS NOT NULL AND a.role IN ('owner','group_owner')
         AND EXISTS (SELECT 1 FROM contracts c WHERE c.status IN ('active','past_due') AND (c.sento_id = s.id OR c.sento_id IN (SELECT y.id FROM sento y WHERE y.group_id = a.group_id)))
         AND NOT EXISTS (SELECT 1 FROM notification_logs n WHERE n.account_id = a.id AND n.kind = 'price_change' AND n.body LIKE ? AND (n.status = 'sent' OR n.sent_at > ?))
       ORDER BY a.id LIMIT 200`, `%${settings.next_price_from}の請求から${settings.next_price}円%`, retryAfter);
   for (const t of targets.slice(0, limit)) {
     const body = priceNoticeBody(settings, t.name);
-    const r = await notifier.send(t.phone, body);
+    const subject = '【銭湯ナビ】月額料金の変更のお知らせ';
+    const r = await notifier.send(t.email, body, subject);
     await insert(db, 'notification_logs', [{ id: crypto.randomUUID(), sento_id: t.sento_id, account_id: t.account_id, kind: 'price_change', status: r.ok ? 'sent' : 'failed', body, sent_at: iso() }]).run();
     out[r.ok ? 'sent' : 'failed']++;
   }

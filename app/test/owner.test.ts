@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import app from '../src/index';
-import { asD1, createSampleDb } from './d1';
+import { asD1, createSampleDb, emailOf } from './d1';
 
 const ORIGIN = 'http://localhost';
 const OWNER = '09011110000';
@@ -55,9 +55,10 @@ function world(wrap: (d: D1Database) => D1Database = (d) => d) {
       return { status: res.status, location: decodeURIComponent(res.headers.get('location') ?? ''), html: await res.text() };
     };
     const signIn = async (phone: string, area: 'owner' | 'admin' = 'owner') => {
-      const page = await send(`/${area}/login`, { phone });
+      const email = emailOf(db, phone);
+      const page = await send(`/${area}/login`, { email });
       const code = /id="dev-code">(\d{6})</.exec(page.html)![1]!;
-      return send(`/${area}/verify`, { phone, code });
+      return send(`/${area}/verify`, { email, code });
     };
     return { send, signIn };
   };
@@ -69,6 +70,7 @@ function world(wrap: (d: D1Database) => D1Database = (d) => d) {
     const f = new FormData();
     f.set('name', '申請 太郎');
     f.set('phone', phone);
+    f.set('email', `${phone}@example.test`);
     f.set('role', '店長');
     f.set('file', new File([data], 'a.png', { type: 'image/png' }));
     return client().send(`/claim/${sento}`, f);
@@ -116,7 +118,7 @@ describe('オーナー申請', () => {
     expect(w.files.has(String(claim.evidence_url))).toBe(true);
 
     const before = w.client();
-    expect((await before.send('/owner/login', { phone: OWNER })).html).not.toContain('dev-code');
+    expect((await before.send('/owner/login', { email: `${OWNER}@example.test` })).html).not.toContain('dev-code');
 
     const staff = w.client();
     await staff.signIn(ADMIN, 'admin');
@@ -218,12 +220,12 @@ describe('ログインの保持と送信の制限', () => {
     await w.c.send(w.base);
     expect(days()).toBeGreaterThan(89.9);
 
-    const codes = () => Number(w.one('SELECT COUNT(*) AS n FROM sms_codes').n);
-    const again = () => w.client().send('/owner/login', { phone: OWNER });
+    const codes = () => Number(w.one('SELECT COUNT(*) AS n FROM login_codes').n);
+    const again = () => w.client().send('/owner/login', { email: `${OWNER}@example.test` });
     await again();
     expect(codes()).toBe(1);
     for (let i = 0; i < 6; i++) {
-      w.db.exec(`UPDATE sms_codes SET created_at = '${new Date(Date.now() - 120_000).toISOString().slice(0, 19)}Z'`);
+      w.db.exec(`UPDATE login_codes SET created_at = '${new Date(Date.now() - 120_000).toISOString().slice(0, 19)}Z'`);
       await again();
     }
     expect(codes()).toBe(5);

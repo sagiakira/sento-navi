@@ -13,7 +13,8 @@ export interface PaymentProvider {
 }
 
 export interface Notifier {
-  send(phone: string, body: string): Promise<{ ok: boolean; error?: string }>;
+  /** メールを送る。to はメールアドレス。ログインのコード、招待リンク、請求のお知らせに使う */
+  send(to: string, body: string, subject?: string): Promise<{ ok: boolean; error?: string }>;
 }
 
 type Env = { PAYMENT_PROVIDER?: string; NOTIFIER?: string };
@@ -35,7 +36,14 @@ export const fakeProvider: PaymentProvider = {
 
 export const getProvider = (env: Env): PaymentProvider | null => (env.PAYMENT_PROVIDER === 'fake' ? fakeProvider : null);
 
-/** 開発用：送ったことにするだけで、どこにも送らない */
-export const fakeNotifier: Notifier = { send: async () => ({ ok: true }) };
+/** 開発用：送ったことにするだけで、どこにも送らない。テストで中身を読めるよう、直近の50通をメモリに残す */
+export const outbox: { to: string; subject: string; body: string }[] = [];
+export const fakeNotifier: Notifier = {
+  send: async (to, body, subject = '') => {
+    outbox.push({ to, subject, body });
+    if (outbox.length > 50) outbox.shift();
+    return { ok: true };
+  },
+};
 
 export const getNotifier = (env: Env): Notifier | null => (env.NOTIFIER === 'fake' ? fakeNotifier : null);

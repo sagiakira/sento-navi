@@ -385,7 +385,7 @@
           <li><strong>支払い失敗</strong> — 契約を「支払い失敗」にして、基本の掲載だけにする（データは保持）。定期実行では請求し直さず、オーナーがカードを変えたとき、または運営が操作したときに、同じ請求をもう一度行う。成功すれば契約が元に戻る。</li>
           <li><strong>定期実行</strong> — 10分おきに、解約日が来た契約を終了し、請求日が来た契約を請求する。1回に請求する支払い主は5件まで（無料プランの D1 は1回の処理で50クエリまでのため）。残りは次の実行で続ける。</li>
           <li><strong>決済事業者</strong> — 事業者との契約まで、開発用の代わり（fake）で動かす。事業者を決めたら、決済と通知の2つの窓口（PaymentProvider / Notifier）を実装して差し替える。</li>
-      <li><strong>無料でもかかる費用</strong> — SMS認証の送信料は、1年目もかかる。1年目の収入はない。</li>
+      <li><strong>無料でもかかる費用</strong> — メールの送信料（少額）は、1年目もかかる。1年目の収入はない。</li>
     </ul>
     <p>以下の収益の内容と試算は、2年目以降のもの。</p>
     <p class="lead">立ち上げ期はデータベースの厚みが命なので、基本の掲載では稼ぎにいかない。2年目以降は、紹介文・写真・お知らせ・イベントを契約店舗の機能にする。p-world的な「PR枠」は後乗せでよい。</p>
@@ -696,8 +696,8 @@
 
   <section>
     <div class="eyebrow">テーブル設計</div>
-    <h2>データ項目を38テーブルに正規化する</h2>
-    <p class="lead">中心にあるのは <code>sento</code> 本体だけ。そこから先の項目カテゴリは「マスタ参照（N:1）」「繰り返しデータ（1:N）」「詳細の分割（1:1）」「タグ付け（N:N）」の4パターンに分けて外出しする。全38テーブル（holidays・sms_codes・sessions・notification_logs・invoice_items・checkouts・settings_logs・pr_slots は図では省略）。</p>
+    <h2>データ項目を39テーブルに正規化する</h2>
+    <p class="lead">中心にあるのは <code>sento</code> 本体だけ。そこから先の項目カテゴリは「マスタ参照（N:1）」「繰り返しデータ（1:N）」「詳細の分割（1:1）」「タグ付け（N:N）」の4パターンに分けて外出しする。全39テーブル（holidays・login_codes・invites・sessions・notification_logs・invoice_items・checkouts・settings_logs・pr_slots は図では省略）。</p>
 
     <figure class="erd">
       <svg viewBox="0 0 900 945" role="img" aria-label="sento テーブルを中心に、運営グループ（owner_groups）へのN:1参照とグループ割引段階テーブル、都道府県・組合からのN:1参照、営業時間・写真・料金区分などの1:N子テーブル、休憩設備や駐車場などの1:1詳細テーブル、浴槽タグや決済手段のN:Nタグ付けが放射状につながる構成図。図の下段に、アカウント・契約・請求・オーナー申請・更新履歴の運用・契約系5テーブルを破線の枠でまとめて示す">
@@ -830,7 +830,7 @@
         <rect class="erbox" x="35" y="745" width="230" height="70" rx="10"/>
         <text class="ertitle" x="150" y="774" text-anchor="middle">OWNER_ACCOUNTS</text>
         <text class="ersub" x="150" y="792" text-anchor="middle">アカウント（4ロール）</text>
-        <text class="ersub" x="150" y="808" text-anchor="middle">電話番号＋SMS認証</text>
+        <text class="ersub" x="150" y="808" text-anchor="middle">メールのコード＋端末登録</text>
         <rect class="erbox" x="335" y="745" width="230" height="70" rx="10"/>
         <text class="ertitle" x="450" y="774" text-anchor="middle">CONTRACTS</text>
         <text class="ersub" x="450" y="792" text-anchor="middle">簡易HPの契約（1店舗1契約）</text>
@@ -1021,9 +1021,10 @@
       <div class="tablewrap"><table>
         <thead><tr><th>テーブル / 列</th><th>型</th><th>制約・説明</th></tr></thead>
         <tbody>
-          <tr><td class="strong">owner_accounts</td><td></td><td class="opt">アカウント（SMS認証のログイン主体）。4ロールを1テーブルで持つ。整合性: CHECK で owner は sento_id 必須、group_owner は group_id 必須、staff／admin は両方NULL。</td></tr>
+          <tr><td class="strong">owner_accounts</td><td></td><td class="opt">アカウント（メールのコードと登録した端末でログインする主体）。4ロールを1テーブルで持つ。整合性: CHECK で owner は sento_id 必須、group_owner は group_id 必須、staff／admin は両方NULL。</td></tr>
           <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
-          <tr><td>　phone</td><td class="mono">text</td><td>UNIQUE NOT NULL。ログインID（電話番号＋SMS認証）</td></tr>
+          <tr><td>　phone</td><td class="mono">text</td><td>UNIQUE NOT NULL。運営からの折り返しの連絡先（ログインには使わない）</td></tr>
+          <tr><td>　email</td><td class="mono">text</td><td>UNIQUE（NULLは除く）。ログインID。招待・コードの送り先。Access のメールアドレスとの照合にも使う</td></tr>
           <tr><td>　role</td><td class="mono">text</td><td>CHECK IN ('owner','group_owner','staff','admin') NOT NULL</td></tr>
           <tr><td>　sento_id</td><td class="mono">uuid</td><td>FK → sento。role=owner のみ値を持つ</td></tr>
           <tr><td>　group_id</td><td class="mono">uuid</td><td>FK → owner_groups。role=group_owner のみ値を持つ</td></tr>
@@ -1079,19 +1080,31 @@
           <tr><td>　needs_review</td><td class="mono">boolean</td><td>NOT NULL DEFAULT false。店舗名・住所・区分をオーナー／取り込みが変えたときは true</td></tr>
           <tr><td>　reviewed_by / reviewed_at</td><td class="mono">uuid / timestamptz</td><td>「確認した」「元に戻す」を行った運営スタッフ。NULL可</td></tr>
           <tr><td>　created_at</td><td class="mono">timestamptz</td><td>NOT NULL。索引 (created_at desc)。運営管理画面の「更新情報」の並び順</td></tr>
-          <tr><td class="strong">sms_codes</td><td></td><td class="opt">SMSの認証コード（ログイン用）</td></tr>
+          <tr><td class="strong">login_codes</td><td></td><td class="opt">ログインコード（メールで送る6桁。ログイン用と、重要な操作の再確認用）</td></tr>
           <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
-          <tr><td>　phone</td><td class="mono">text</td><td>NOT NULL。索引 (phone, created_at)</td></tr>
+          <tr><td>　email</td><td class="mono">text</td><td>NOT NULL。索引 (email, created_at)</td></tr>
+          <tr><td>　purpose</td><td class="mono">text</td><td>CHECK IN ('login','confirm') NOT NULL。ログイン／重要な操作の再確認</td></tr>
           <tr><td>　code_hash</td><td class="mono">text</td><td>NOT NULL。6桁のコードはハッシュにして保存し、平文は残さない</td></tr>
-          <tr><td>　expires_at</td><td class="mono">timestamptz</td><td>NOT NULL。発行から5分</td></tr>
+          <tr><td>　expires_at</td><td class="mono">timestamptz</td><td>NOT NULL。発行から10分</td></tr>
           <tr><td>　attempts</td><td class="mono">smallint</td><td>NOT NULL DEFAULT 0。5回まちがえたら無効</td></tr>
           <tr><td>　used_at</td><td class="mono">timestamptz</td><td>使用済みの日時。NULL可</td></tr>
-          <tr><td>　created_at</td><td class="mono">timestamptz</td><td>NOT NULL。同じ番号への送信は1分に1回・1日5回まで</td></tr>
-          <tr><td class="strong">sessions</td><td></td><td class="opt">ログイン状態</td></tr>
+          <tr><td>　created_at</td><td class="mono">timestamptz</td><td>NOT NULL。同じアドレスへの送信は1分に1回・1日5回まで</td></tr>
+          <tr><td class="strong">sessions</td><td></td><td class="opt">登録した端末（1行が1台）</td></tr>
           <tr><td>　token_hash</td><td class="mono">text</td><td>PK。端末の Cookie に入れるトークンのハッシュ</td></tr>
           <tr><td>　account_id</td><td class="mono">uuid</td><td>FK → owner_accounts, NOT NULL</td></tr>
           <tr><td>　expires_at</td><td class="mono">timestamptz</td><td>NOT NULL。オーナーは最後の利用から90日。運営スタッフは12時間</td></tr>
           <tr><td>　revoked_at</td><td class="mono">timestamptz</td><td>ログアウト・無効化の日時。NULL可</td></tr>
+          <tr><td>　label</td><td class="mono">text</td><td>端末の名前（例：iPhone・Safari）。NULL可</td></tr>
+          <tr><td>　last_seen_at</td><td class="mono">timestamptz</td><td>最後に使った日時。NULL可</td></tr>
+          <tr><td>　verified_at</td><td class="mono">timestamptz</td><td>最後にメールのコードで確認した日時。重要な操作は、これから10分以内だけ行える</td></tr>
+          <tr><td>　created_at</td><td class="mono">timestamptz</td><td>NOT NULL</td></tr>
+          <tr><td class="strong">invites</td><td></td><td class="opt">1回だけ使えるリンク（招待・端末の追加・全端末の解除）</td></tr>
+          <tr><td>　token_hash</td><td class="mono">text</td><td>PK。リンクのトークンのハッシュ</td></tr>
+          <tr><td>　account_id</td><td class="mono">uuid</td><td>FK → owner_accounts, NOT NULL</td></tr>
+          <tr><td>　purpose</td><td class="mono">text</td><td>CHECK IN ('register','add_device','revoke_all') NOT NULL。端末の登録（運営の招待・復旧。使うと古い端末は解除）／登録済みの端末からの追加／全端末の解除</td></tr>
+          <tr><td>　created_by</td><td class="mono">uuid</td><td>FK → owner_accounts。招待を出した人。NULL可</td></tr>
+          <tr><td>　expires_at</td><td class="mono">timestamptz</td><td>NOT NULL。register は24時間、add_device は5分、revoke_all は7日</td></tr>
+          <tr><td>　used_at</td><td class="mono">timestamptz</td><td>使用済みの日時。NULL可</td></tr>
           <tr><td>　created_at</td><td class="mono">timestamptz</td><td>NOT NULL</td></tr>
           <tr><td class="strong">notification_logs</td><td></td><td class="opt">料金の予告を送った記録（有料化の準備で追加する）</td></tr>
           <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
@@ -1137,7 +1150,7 @@
       <table>
         <thead><tr><th>画面</th><th>できること</th></tr></thead>
         <tbody>
-          <tr><td class="strong">ログイン</td><td>電話番号＋SMS認証を第一候補にする。オーナー層は高齢者が多く、メール／パスワード管理が定着していない前提で設計する。</td></tr>
+          <tr><td class="strong">ログイン</td><td>メールアドレスを入れてコードを受け取る。招待リンクから登録した端末では、コードなしで入れる（オーナーは90日）。パスワードは作らない。オーナー層は高齢者が多いので、端末の登録は画面の案内に沿ってボタンを押すだけにする。詳細は「ログインの仕組み」。</td></tr>
           <tr><td class="strong">ダッシュボード</td><td>上から順に、(1)今日の公開ページの表示（今営業中／定休日、本日の営業時間、臨時休業日の登録・取り消し、同じ日のイベントがある場合の注意、お知らせを書くボタン。運営も店舗編集で登録できる。公開カレンダーの該当イベントには「臨時休業」と表示し、中止はオーナーが判断する）、(2)対応が必要なこと（未保存の変更・支払い失敗・解約予定・運営が変更した項目・初期情報の確認のお願い。内容を直して保存するか「内容に間違いはありません」を押すと確認済み。2年目以降の未契約の店舗は、確認後も公開ページの「確認前」の表示が残ることを伝える）、(3)情報の不足や古さ（写真なし・料金や紹介文の空欄・日付を過ぎたお知らせ・60日以上の未更新）、(4)利用者の反応（閲覧・電話ボタン・地図の回数を今月と前月で比較）、(5)これからの予定（近いイベント3件と公開中のお知らせ）、(6)契約の状況（1年目は無料期間の残り日数）。多店舗は他の店舗の(2)(3)の件数も表示する。下に公開ページのプレビューとクイック操作。他店との順位や比較は表示しない。</td></tr>
           <tr><td class="strong">基本情報</td><td>店舗名・区分（銭湯／スーパー銭湯）・住所・電話・紹介文・営業時間・料金を編集。保存するとすぐ公開ページへ反映する（入力中の内容は公開しない）。保存と取り消しは画面ごと（基本情報／設備情報）。未保存の変更はダッシュボードに表示し、ページを離れるときは確認する。入力中に運営が同じ項目を変更した場合は、保存時にどちらを残すかを選ぶ。</td></tr>
           <tr><td class="strong">設備情報</td><td>設備系のデータモデルをそのままサブタブに対応させる（浴槽／サウナ／水風呂／休憩／サロン・サービス／駐車場／レンタル／バリアフリー／決済 等）。</td></tr>
@@ -1146,7 +1159,8 @@
           <tr><td class="strong">写真管理</td><td>アップロード・並び替え・削除。1店舗8枚まで。JPEG／PNG／WebP、1枚5MBまで。端末側で長辺1600pxに縮小してからアップロードする。</td></tr>
           <tr><td class="strong">契約・請求</td><td>1年目は「無料期間」と終了日、2年目からの月額と、契約しない場合に非表示になる内容を表示。2年目以降は、プラン確認、支払い方法変更、請求書の表示（印刷・PDF保存）。カード登録は決済事業者の画面で行う。グループ契約の場合は、適用中の割引率（例：3店舗 10%OFF）と店舗ごとの内訳、まとめた請求額を表示。2年目以降、未契約の店舗はこの画面から申し込む。解約もこの画面で行う（確認のうえ解約予定にし、終了日を表示する。それまでは取り消せる）。解約予定の店舗は、次回の請求額にも、グループ割引の店舗数にも含めない。運営が解約予定にした場合も同じように表示する。</td></tr>
           <tr><td class="strong">店舗切り替え</td><td>グループに属するオーナーのみ。画面上部のメニューから、管理する銭湯を切り替える（1回のログインで全店舗を編集）。</td></tr>
-          <tr><td class="strong">オーナー申請</td><td>公開ページの「オーナーの方へ」から、名前・電話番号・立場・本人確認資料を送る（ログイン前の画面）。確認待ちは同じ番号で3件、同じ店舗で5件まで。</td></tr>
+          <tr><td class="strong">オーナー申請</td><td>公開ページの「オーナーの方へ」から、名前・メールアドレス・電話番号・立場・本人確認資料を送る（ログイン前の画面）。確認待ちは同じ番号で3件、同じ店舗で5件まで。</td></tr>
+          <tr><td class="strong">端末の管理</td><td>登録している端末（機種・登録日・最後に使った日）の一覧と、使っていない端末の解除。別の端末の追加（登録のメールに5分有効のリンクを送る）。解除と追加の前に、メールのコードで再確認する。</td></tr>
         </tbody>
       </table>
     </div>
@@ -1262,11 +1276,12 @@
           <tr><td class="strong">マスタ管理</td><td>都道府県・組合・浴槽タグ・決済手段タグのCRUD。</td></tr>
           <tr><td class="strong">イベント管理</td><td>全銭湯のイベントを横断検索。不適切な投稿の非公開化、中止イベントの確認。</td></tr>
           <tr><td class="strong">HP契約管理</td><td>契約中一覧、請求ステータス、解約予定の把握、契約の代理登録（銀行振込などカード以外の支払い。必要になってから追加する）。解約は確認のうえ解約予定にし、次の請求日で終了する（それまでは取り消せる）。</td></tr>
-          <tr><td class="strong">料金設定</td><td>公開日と2年目以降の月額の設定（adminのみ）。無料と有料は日付で自動的に切り替わる。料金設定の変更を「設定の履歴」に記録する。値上げは、新しい月額と適用開始日を予約する（適用開始日は31日以上先。契約中のオーナーにSMSで知らせ、その日以降の請求から適用）。値下げはすぐ適用する。</td></tr>
+          <tr><td class="strong">料金設定</td><td>公開日と2年目以降の月額の設定（adminのみ）。無料と有料は日付で自動的に切り替わる。料金設定の変更を「設定の履歴」に記録する。値上げは、新しい月額と適用開始日を予約する（適用開始日は31日以上先。契約中のオーナーにメールで知らせ、その日以降の請求から適用）。値下げはすぐ適用する。</td></tr>
           <tr><td class="strong">グループ管理</td><td>運営グループの作成、所属店舗の紐付け、割引段階（店舗数）と割引率の設定（adminのみ）、まとめ請求の発行。</td></tr>
-          <tr><td class="strong">料金の予告</td><td>有料の開始と値上げの予告を、オーナーにSMSで送る。送った記録（日時・店舗・送り先・結果）を残す（adminのみ）。有料の開始の45日前から自動で送り、値上げの予約があれば契約中のオーナーに1回送る。</td></tr>
+          <tr><td class="strong">料金の予告</td><td>有料の開始と値上げの予告を、オーナーにメールで送る。送った記録（日時・店舗・送り先・結果）を残す（adminのみ）。有料の開始の45日前から自動で送り、値上げの予約があれば契約中のオーナーに1回送る。</td></tr>
           <tr><td class="strong">PR枠</td><td>都道府県ページの広告枠を登録する（adminのみ）。銭湯・期間・並び順を決め、同じ日に1県3店舗まで。1年目（有料の開始日より前）は登録も表示もできない。</td></tr>
           <tr><td class="strong">組合</td><td>組合ごとに、提携の状況と許諾の内容を記録する。提携にした組合の所属店舗の公開ページに、組合名とサイトを出す。</td></tr>
+          <tr><td class="strong">アカウント</td><td>運営アカウント（staff・admin）の追加と無効化（adminのみ）。追加すると、メールアドレスに端末を登録する招待を送る。招待の作り直し（古い端末は解除）は、自分以外の管理者が行う。</td></tr>
         </tbody>
       </table>
     </div>
@@ -1283,6 +1298,28 @@
           <tr><td class="strong">group_owner（グループオーナー）</td><td>グループに属する全sento</td><td>ownerと同じ編集権限を、所属する全店舗に対して持つ。店舗切り替えで管理し、グループ全体の請求内容を確認できる。</td></tr>
           <tr><td class="strong">staff（運営スタッフ）</td><td>全sento</td><td>全件編集、ステータス変更、更新情報の事後確認（元に戻す）、オーナー申請の承認。</td></tr>
           <tr><td class="strong">admin（管理者）</td><td>全体</td><td>staff権限に加え、マスタ管理・他アカウントの権限付与・契約/請求データへのアクセス・グループ割引率の設定（staffは契約・請求のデータを見られない）・料金設定（公開日と月額）。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">ログインの仕組み</div>
+    <h2>招待リンクで端末を登録し、メールのコードで確かめる</h2>
+    <p class="lead">パスワード・SMS・パスキー・認証アプリは使わない。「招待リンクによる端末の登録」と「メールで送る6桁のコード」を組み合わせる。</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>項目</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">オーナー（owner・group_owner）</td><td>運営が申請を承認すると、申請のメールアドレスに招待リンク（24時間・1回だけ）を送る。リンクを開いて「この端末を登録する」を押すと、その端末が登録される（開いただけでは使い切らない）。登録した端末は、最後の利用から90日使える。パスワードはない。</td></tr>
+          <tr><td class="strong">ログインコード</td><td>登録した端末が使えないとき（期限切れ、機種変更など）は、登録のメールアドレスに6桁のコードを送る。10分有効、5回まちがえたら無効、同じアドレスへは1分に1回・1日5回まで。登録のないアドレスには送らず、画面の表示も変えない。</td></tr>
+          <tr><td class="strong">端末の追加と解除</td><td>オーナーは「端末の管理」で、登録した端末の一覧（機種・登録日・最後に使った日）を見て、使っていない端末を解除できる。別の端末は、登録済みの端末から、5分・1回だけ使えるリンクをメールで送って追加する。</td></tr>
+          <tr><td class="strong">重要な操作の再確認</td><td>契約の申し込み・解約、カードの変更、端末の追加・解除は、最後にコードを確認してから10分以内でないと行えず、メールのコードで再確認する。Cookie を盗まれても、契約や端末の変更はできないようにする。</td></tr>
+          <tr><td class="strong">新しい端末のお知らせ</td><td>新しい端末が登録・ログインされたら、メールで知らせる。心当たりがなければ、メールのリンク（7日有効）で、そのアカウントのすべての端末を解除できる。</td></tr>
+          <tr><td class="strong">運営（staff・admin）</td><td>運営画面は Cloudflare Access（無料枠あり）の手前に置き、許可したメールアドレスの人だけが入口を通れる。そのうえで、同じ招待・コード方式で端末を登録する（セッションは12時間）。Access で確認されたメールアドレスと、アカウントのメールアドレスが一致しない場合は入れない。運営の招待は管理者だけが出せ、自分の招待は出せない（管理者は2人以上にする）。</td></tr>
+          <tr><td class="strong">復旧</td><td>端末を失ったとき、オーナーは運営に連絡する。運営は、登録時の電話番号への折り返しなどで本人確認をして、招待を作り直す。作り直した招待を使うと、古い端末はすべて解除される。本人確認の手順は、運営の手順書に決める。</td></tr>
+          <tr><td class="strong">使わないもの</td><td>パスワード、SMS、パスキー、認証アプリ（TOTP）は使わない。電話番号は、運営からの折り返しの連絡先としてだけ持つ。</td></tr>
+          <tr><td class="strong">弱点と対策</td><td>メールが乗っ取られると、オーナーのアカウントも破られる（対策：重要な操作の再確認、新しい端末のお知らせ、運営の本人確認）。偽サイトでコードを入力させられるフィッシングは防げない（対策：ログイン画面と招待リンクのドメインを固定し、メールに公式のドメインだけを載せる）。端末ごと乗っ取られた場合も防げない（対策：重要な操作の再確認）。「普段と違う場所からのアクセス」の検知と、QRコードでの端末追加は、あとで作る。</td></tr>
         </tbody>
       </table>
     </div>
@@ -1468,7 +1505,7 @@
       </div>
       <div class="card">
         <h3>認証・決済</h3>
-        <p>ログインは電話番号＋SMS認証、決済はカード決済事業者に任せる（カード番号は自社で保持しない）。SMS送信料とカード決済手数料（約3.6%）は無料枠の対象外で、収益試算に含めている。</p>
+        <p>ログインは招待リンクによる端末の登録＋メールのコード（運営画面は Cloudflare Access を手前に置く）、決済はカード決済事業者に任せる（カード番号は自社で保持しない）。メール送信料（少額）とカード決済手数料（約3.6%）は無料枠の対象外で、収益試算に含めている。</p>
       </div>
     </div>
     <div class="datablock" style="margin-top:24px;">
@@ -1505,7 +1542,7 @@
         <li>各都道府県浴場組合には「無料掲載＋送客」を提示し、敵対せず協力関係を作る　— データの正確性・信頼性に直結する</li>
         <li>口コミ機能（将来機能・初期版では作らない）を作る場合は、投稿者の個人情報保護方針を先に整備する</li>
       <li>特定商取引法に基づく表記を、決済を始める前に公開する（販売事業者・運営責任者・所在地・連絡先・解約と返金の扱い。実装は src/legal.tsx に事業者の情報を記入する）</li>
-      <li>利用規約とプライバシーポリシーを公開前に用意する。電話番号（ログインと連絡）、本人確認資料（営業許可書などの写真）、アクセス回数（個人を特定しない合計だけ）の扱いと、利用目的を明記する</li>
+      <li>利用規約とプライバシーポリシーを公開前に用意する。メールアドレス（ログイン）、電話番号（運営からの連絡）、本人確認資料（営業許可書などの写真）、アクセス回数（個人を特定しない合計だけ）の扱いと、利用目的を明記する</li>
       <li>本人確認資料は個人情報にあたる。承認や却下のあと、いつまで保管して、どう削除するかを決める（未決。「次に決めること」を参照）。非公開のストレージに置き、運営の画面からだけ見られるようにする</li>
       <li>PR枠は広告なので、「PR」と表示し、リンクに rel="sponsored" を付ける（広告であることを隠さない。ステルスマーケティングの規制への対応）</li>
       <li>位置情報は、ブラウザの許可を得て端末内だけで使い、サーバーへ送らず、保存しない</li>
@@ -1553,7 +1590,7 @@
     <h2>残っている問い</h2>
     <ul class="plain">
       <li>本人確認資料の保管期間と、削除の方法</li>
-      <li>決済事業者とSMS事業者の選定（決済・予告・ログインの SMS の実装に必要）</li>
+      <li>決済事業者とメール送信事業者の選定（決済・予告・ログインのメールの実装に必要）</li>
       <li>2段階プランをいつ・どの機能で導入するか（独自ドメイン接続／予約導線など。まずは月額500円の1プランで開始）</li>
     </ul>
     <p><strong>決定済み</strong> — データ収集は、最初の神奈川県は自分で行う。かかった作業量を測ってから、ほかの都道府県を業務委託・クラウドソーシングにするか決める。</p>
