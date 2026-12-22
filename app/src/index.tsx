@@ -8,6 +8,7 @@ import { owner } from './owner/app';
 import { LIST_TTL_SECONDS, cached } from './lib/cache';
 import { jstClock, weekdayOf, type Clock } from './lib/hours';
 import { loadList, loadPrefectures, toCards } from './lib/list';
+import { loadPrSlots } from './lib/pr';
 import { idOfSlug, slugOf } from './lib/prefectures';
 import { count, isBot } from './lib/stats';
 import { loadSento } from './lib/sento';
@@ -109,7 +110,11 @@ app.get('/:slug', async (c) => {
   const hhmm = `${Math.floor(clock.minutes / 60)}:${String(clock.minutes % 60).padStart(2, '0')}`;
   const [, month, day] = clock.date.split('-').map(Number);
   const dateLabel = `${month}/${day}（${'日月火水木金土'[weekdayOf(clock.date)]}）${hhmm} 現在`;
-  return c.html(<PrefPage pref={pref} cards={data ? toCards(data, clock) : []} origin={originOf(c)} dateLabel={dateLabel} />);
+  const cards = data ? toCards(data, clock) : [];
+  // PR枠は広告なので、一覧のキャッシュとは別に、その日の掲載中のものを読む
+  const slots = data ? await loadPrSlots(c.env.DB, pref.id, clock.date) : [];
+  const pr = slots.flatMap((s) => cards.filter((x) => x.id === s.sento_id));
+  return c.html(<PrefPage pref={pref} cards={cards} origin={originOf(c)} dateLabel={dateLabel} pr={pr} />);
 });
 
 /** 定期実行（wrangler.jsonc の triggers）：解約日・請求日の処理と、料金の予告 */

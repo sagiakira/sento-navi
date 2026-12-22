@@ -88,3 +88,16 @@ export const LIST_SCRIPT = `(function () {
     render();
   }, fail, ${OPTIONS});
 })();`;
+
+/** モバイルのPRバナー：約4秒ごとに横へ送り、ドットで切り替える。押したあとは約8秒止める。閉じるとそのページでは出さない */
+export const PR_SCRIPT = `(function () {
+  var box = document.getElementById('pr-banner');
+  if (!box) return;
+  var track = box.querySelector('.slides'), dots = Array.prototype.slice.call(box.querySelectorAll('.dots button'));
+  var n = dots.length, i = 0, pause = 0;
+  function go(k) { i = k; track.style.transform = 'translateX(-' + (100 * i) + '%)'; dots.forEach(function (d, j) { if (j === i) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); }); }
+  dots.forEach(function (d, k) { d.addEventListener('click', function () { go(k); pause = Date.now() + 8000; }); });
+  if (n > 1) setInterval(function () { if (Date.now() > pause) go((i + 1) % n); }, 4000);
+  box.querySelector('.close').addEventListener('click', function () { box.hidden = true; document.body.classList.remove('has-pr'); });
+  go(0);
+})();`;

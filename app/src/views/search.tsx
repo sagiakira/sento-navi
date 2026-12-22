@@ -1,11 +1,12 @@
 // 検索サイト（全国の一覧・都道府県ページ）
 import type { FC, PropsWithChildren } from 'hono/jsx';
 import { raw } from 'hono/html';
-import { LIST_SCRIPT, LOCATE_SCRIPT } from '../client/search';
+import { LIST_SCRIPT, LOCATE_SCRIPT, PR_SCRIPT } from '../client/search';
+import { PR_PC } from '../lib/pr';
 import type { Card, PrefectureRow } from '../lib/list';
 import { PREF_GEO, distanceKm, formatKm, slugOf } from '../lib/prefectures';
 import { JsonLd } from './jsonld';
-import { SEARCH_CSS } from './searchStyle';
+import { PR_CSS, SEARCH_CSS } from './searchStyle';
 
 const SITE = '銭湯ナビ（仮）';
 const FILTERS = [
@@ -25,7 +26,7 @@ const Layout: FC<PropsWithChildren<{ title: string; description: string; canonic
       <meta name="description" content={p.description} />
       <link rel="canonical" href={p.canonical} />
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" />
-      <style>{raw(SEARCH_CSS)}</style>
+      <style>{raw(SEARCH_CSS + PR_CSS)}</style>
       {p.jsonld ? <JsonLd data={p.jsonld} /> : null}
     </head>
     <body>
@@ -81,7 +82,10 @@ export const TopPage: FC<{ prefectures: PrefectureRow[]; origin: string; locate:
   );
 };
 
-export const PrefPage: FC<{ pref: PrefectureRow; cards: Card[]; origin: string; dateLabel: string }> = ({ pref, cards, origin, dateLabel }) => {
+export const PrefPage: FC<{ pref: PrefectureRow; cards: Card[]; origin: string; dateLabel: string; pr?: Card[] }> = ({ pref, cards, origin, dateLabel, pr = [] }) => {
+  // PC版は先頭の2店舗。モバイル版のバナーは、いま営業中の店だけ（最大3店舗）
+  const prTop = pr.slice(0, PR_PC);
+  const prOpen = pr.filter((c) => c.open);
   const slug = slugOf(pref.id);
   const [, lat, lng] = PREF_GEO[pref.id - 1]!;
   const km = (c: Card) => distanceKm([lat, lng], [c.lat, c.lng]);
@@ -111,6 +115,20 @@ export const PrefPage: FC<{ pref: PrefectureRow; cards: Card[]; origin: string; 
           <a class="chip" href="/">現在地から選び直す</a>
           <a class="chip strong" href="/all">他の都道府県を選ぶ</a>
         </div>
+        {live && prTop.length ? (
+          <section class="pr-top" aria-label="広告">
+            <h2><span class="pr-badge">PR</span>注目の銭湯</h2>
+            <div class="items">
+              {prTop.map((c) => (
+                <a class="box" href={`/sento/${c.id}`} rel="sponsored" style="display:block;color:inherit;text-decoration:none">
+                  <b>{c.name}</b> <span class={c.open ? 'status open' : 'status'}>{LABEL[c.status]}</span>
+                  <div class="facts"><span>{c.hours}</span><span>大人 {c.price}円</span></div>
+                  <div class="more">詳しく ›</div>
+                </a>
+              ))}
+            </div>
+          </section>
+        ) : null}
         {live ? (
           <>
             <h2 id="title">銭湯・スーパー銭湯一覧</h2>
@@ -151,7 +169,22 @@ export const PrefPage: FC<{ pref: PrefectureRow; cards: Card[]; origin: string; 
           <div class="box wait"><b>この都道府県は準備中です</b><p>掲載を順次広げています。お近くの銭湯の情報提供・掲載のご希望をお待ちしています。</p></div>
         )}
       </main>
+      {live && prOpen.length ? (
+        <aside id="pr-banner" class="pr-banner" aria-label="広告">
+          <div class="slides">
+            {prOpen.map((c) => (
+              <a class="slide" href={`/sento/${c.id}`} rel="sponsored">
+                <span class="pr-badge">PR</span><b>{c.name}</b><br />
+                <small>{c.hours}　大人 {c.price}円　詳しく ›</small>
+              </a>
+            ))}
+          </div>
+          <div class="dots">{prOpen.map((c, i) => <button type="button" aria-label={`${c.name}を見る`}>{''}</button>)}</div>
+          <button type="button" class="close" aria-label="広告を閉じる">×</button>
+        </aside>
+      ) : null}
       {live ? <script>{raw(LIST_SCRIPT)}</script> : null}
+      {live && prOpen.length ? <script>{raw(PR_SCRIPT + "document.body.classList.add('has-pr');")}</script> : null}
     </Layout>
   );
 };

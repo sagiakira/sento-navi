@@ -49,9 +49,9 @@ th{background:#EFE9DA;white-space:nowrap}
 .tag.alert{background:#F7DDD6;color:#8E2F1C}
 `;
 
-const NAV = [['stores', '銭湯一覧'], ['claims', 'オーナー申請'], ['logs', '更新情報'], ['import', 'データ取り込み'], ['master', 'マスタ管理'], ['accounts', 'アカウント']] as const;
+const NAV = [['stores', '銭湯一覧'], ['claims', 'オーナー申請'], ['logs', '更新情報'], ['import', 'データ取り込み'], ['master', 'マスタ管理'], ['unions', '組合'], ['accounts', 'アカウント']] as const;
 // 契約と請求は管理者だけ
-const ADMIN_NAV = [['contracts', '契約・請求'], ['pricing', '料金設定'], ['groups', 'グループ'], ['billing-notices', '料金の予告']] as const;
+const ADMIN_NAV = [['contracts', '契約・請求'], ['pricing', '料金設定'], ['groups', 'グループ'], ['billing-notices', '料金の予告'], ['pr', 'PR枠']] as const;
 
 export const Page: FC<PropsWithChildren<{ title: string; staff?: Staff; current?: string; ok?: string | undefined; error?: string | undefined }>> = (p) => (
   <html lang="ja">

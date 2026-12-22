@@ -328,6 +328,9 @@ tools.post('/master/:table', async (c) => {
   const db = c.env.DB;
   try {
     if (table === 'prefectures') {
+      if (action === 'publish' && !(await db.prepare(`SELECT 1 AS n FROM sento WHERE prefecture_id = ? AND status = 'published' LIMIT 1`).bind(Number(id)).first())) {
+        return back(c, 'master', 'error', '公開中の銭湯がないため、公開できません。先に銭湯を登録して公開してください');
+      }
       await db.prepare('UPDATE prefectures SET is_published = ? WHERE id = ?').bind(action === 'publish' ? 1 : 0, Number(id)).run();
     } else if (MASTERS.some(([t]) => t === table)) {
       if (action === 'delete') {

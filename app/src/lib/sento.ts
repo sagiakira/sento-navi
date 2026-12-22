@@ -5,7 +5,7 @@ export type Row = Record<string, string | number | null>;
 export type Sento = {
   id: string; name: string; description: string | null; bath_note: string | null; address: string | null; lat: number | null; lng: number | null;
   phone: string | null; category: 'sento' | 'super_sento'; closed_days: string | null; status: 'published' | 'pending' | 'closed';
-  owner_confirmed_at: string | null; theme_color: 'beni' | 'fuji' | 'hinoki'; hours_mode: 'grouped' | 'daily';
+  owner_confirmed_at: string | null; union_id: string | null; theme_color: 'beni' | 'fuji' | 'hinoki'; hours_mode: 'grouped' | 'daily';
 };
 export type EventRow = {
   id: string; title: string; event_date: string; event_end_date: string | null; start_time: string | null; end_time: string | null;
@@ -44,6 +44,7 @@ export async function loadSento(db: D1Database, id: string, today: string) {
 
   // 2年目以降で有効な契約がない店舗は、基本の掲載だけにする
   const limited = !!settings && today >= settings.paid_start_date && !contract;
+  const union = sento.union_id ? await one<{ name: string; url: string | null }>(`SELECT name, url FROM unions WHERE id = ? AND partnership = 'agreed'`, sento.union_id) : null;
   const photos = limited ? [] : await all<{ id: string; url: string; caption: string | null }>(
     'SELECT id, url, caption FROM photos WHERE sento_id = ? ORDER BY sort_order, uploaded_at LIMIT 8', id);
   const notices = limited ? [] : await all<{ id: string; title: string; body: string | null; is_pinned: number; published_at: string }>(
@@ -52,7 +53,7 @@ export async function loadSento(db: D1Database, id: string, today: string) {
     `SELECT * FROM events WHERE sento_id = ? AND status IN ('published','cancelled') ORDER BY event_date, start_time, id`, id);
 
   return {
-    sento, limited, hours, saunas, colds, prices, photos, notices, events,
+    sento, union, limited, hours, saunas, colds, prices, photos, notices, events,
     amenities: amenities[0] ?? null, parking: parking[0] ?? null, rental: rental[0] ?? null,
     access: access[0] ?? null, payment: payment[0] ?? null, onsen: onsen[0] ?? null,
     baths: baths.map((b) => b.name), methods: methods.map((m) => m.name),

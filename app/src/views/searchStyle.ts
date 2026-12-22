@@ -62,3 +62,26 @@ footer{padding-top:56px;padding-bottom:40px;font-size:12px;color:#5B5648}
   .card h3{font-size:18px}
 }
 `;
+
+export const PR_CSS = `
+.pr-top{margin:12px 0}
+.pr-top h2{font-size:16px;margin:0 0 8px}
+.pr-badge{display:inline-block;background:#6b3a1f;color:#fff;font-size:12px;font-weight:700;padding:1px 8px;border-radius:4px;margin-right:6px}
+.pr-top .items{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.pr-top .box{padding:14px}
+.pr-banner{display:none}
+@media (max-width:720px){
+  .pr-top{display:none}
+  .pr-banner{display:block;position:fixed;left:12px;right:12px;bottom:calc(24px + env(safe-area-inset-bottom));z-index:20;background:#fff;border:1px solid #d9c9a8;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.2);overflow:hidden}
+  .pr-banner[hidden]{display:none}
+  .pr-banner .slides{display:flex;transition:transform .4s}
+  .pr-banner .slide{flex:0 0 100%;box-sizing:border-box;padding:12px 44px 22px 14px;display:block;color:inherit;text-decoration:none}
+  .pr-banner .slide b{font-size:16px}
+  .pr-banner .dots{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center}
+  .pr-banner .dots button{width:36px;height:44px;border:0;background:none;padding:0;position:relative}
+  .pr-banner .dots button::after{content:'';position:absolute;left:14px;top:30px;width:8px;height:8px;border-radius:50%;background:#bbb}
+  .pr-banner .dots button[aria-current]::after{background:#221F1A}
+  .pr-banner .close{position:absolute;top:0;right:0;width:44px;height:44px;border:0;background:none;font-size:20px}
+  body.has-pr main{padding-bottom:150px}
+}
+`;

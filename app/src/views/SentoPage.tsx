@@ -259,6 +259,7 @@ export const SentoPage: FC<{ data: SentoData; clock: Clock; month: string; origi
               {station}{station ? '／' : ''}{pk.has_parking ? `駐車場${pk.capacity != null ? `${pk.capacity}台` : 'あり'}` : pk.has_parking === 0 ? '駐車場なし' : ''}<br />
               電話：{tel ? <a href={tel}>{s.phone}</a> : '—'}
               {map ? <><br /><a href={map} rel="noopener noreferrer" target="_blank">地図で見る</a></> : null}
+              {d.union ? <><br />所属：{d.union.url ? <a href={d.union.url} rel="noopener noreferrer" target="_blank">{d.union.name}</a> : d.union.name}</> : null}
             </div>
           </Section>
         </main>
