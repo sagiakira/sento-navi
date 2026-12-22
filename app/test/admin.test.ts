@@ -51,13 +51,11 @@ describe('ログイン', () => {
     expect(r.html).not.toContain('dev-code');
     expect(c.one('SELECT COUNT(*) AS n FROM sms_codes').n).toBe(0);
   });
-  it('5回間違えたコードは使えず、送り直しも10分に3回まで', async () => {
+  it('5回間違えたコードは使えず、送り直しは1分に1回まで', async () => {
     const c = client();
     const code = /id="dev-code">(\d{6})</.exec((await c.send('/admin/login', { phone: ADMIN })).html)![1]!;
     for (let i = 0; i < 5; i++) expect((await c.send('/admin/verify', { phone: ADMIN, code: code === '000000' ? '111111' : '000000' })).status).toBe(401);
     expect((await c.send('/admin/verify', { phone: ADMIN, code })).status).toBe(401);
-    await c.send('/admin/login', { phone: ADMIN });
-    await c.send('/admin/login', { phone: ADMIN });
     expect((await c.send('/admin/login', { phone: ADMIN })).html).not.toContain('dev-code');
   });
   it('開発の指定がない環境では、コードを画面に出さない', async () => {

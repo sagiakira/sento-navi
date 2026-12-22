@@ -60,7 +60,7 @@ edit.post('/new', async (c) => {
 const Fieldset: FC<PropsWithChildren<{ title: string }>> = ({ title, children }) => <div class="box"><h2>{title}</h2>{children}</div>;
 const Save = () => <p><button class="primary">保存</button></p>;
 
-const HoursForm: FC<{ v: Values }> = ({ v }) => {
+export const HoursForm: FC<{ v: Values }> = ({ v }) => {
   const at = (w: number) => (v[`hours.${w}`] == null ? '' : String(v[`hours.${w}`]));
   const times = (s: string) => (s && s !== 'closed' ? s.split('-') : ['', '']);
   const firstOf = (days: number[]) => times(days.map(at).find((s) => s && s !== 'closed') ?? '');
@@ -103,7 +103,7 @@ const HoursForm: FC<{ v: Values }> = ({ v }) => {
   );
 };
 
-function parseHours(f: Form, errors: string[]): Values {
+export function parseHours(f: Form, errors: string[]): Values {
   const range = (a: string, b: string, label: string): string | null => {
     const [x, y] = [f.get(a).trim(), f.get(b).trim()];
     if (!x && !y) return null;
@@ -133,7 +133,7 @@ function parseHours(f: Form, errors: string[]): Values {
   return v;
 }
 
-function priceKeys(): { key: string; field: Field }[] {
+export function priceKeys(): { key: string; field: Field }[] {
   return PLANS.flatMap(([p, label]) => [...PRICE_FIELDS, ...(p === 'season' ? SEASON_FIELDS : [])]
     .map((x) => ({ key: `price.${p}.${x.col}`, field: { ...x, label: x.col.startsWith('season_') ? x.label : `${label} ${x.label}` } })));
 }
@@ -146,6 +146,50 @@ const facilityKeys = (): { key: string; field: Field }[] => [
 function parseKeys(f: Form, keys: { key: string; field: Field }[], errors: string[]): Values {
   return Object.fromEntries(keys.map(({ key, field }) => [key, parseField(field, f.get(key), errors)]));
 }
+
+export function parsePrice(f: Form, errors: string[]): Values {
+  const values = parseKeys(f, priceKeys(), errors);
+  for (const [p, l] of PLANS) {
+    if (values[`price.${p}.adult`] === null && Object.entries(values).some(([k, v]) => k.startsWith(`price.${p}.`) && v !== null)) errors.push(`${l}料金は大人の金額を入力してください`);
+  }
+  return values;
+}
+export function parseFacility(f: Form, errors: string[]): Values {
+  const values = parseKeys(f, facilityKeys(), errors);
+  for (const n of [1, 2]) {
+    if (values[`amenities.other_facility_${n}_fee`] !== null && values[`amenities.other_facility_${n}_name`] === null) errors.push(`その他設備${n}の名前を入力してください`);
+  }
+  for (const name of ['bath_types', 'payment_methods']) values[name] = f.all(name).map(Number).sort((a, b) => a - b).join(',') || null;
+  return values;
+}
+
+export const PriceFields: FC<{ v: Values }> = ({ v }) => (
+  <>
+    {PLANS.map(([p, l]) => (
+      <Fieldset title={`${l}料金`}>
+        <div class="row">{priceKeys().filter((k) => k.key.startsWith(`price.${p}.`)).map((k) => <Input name={k.key} field={k.field} value={v[k.key]} />)}</div>
+      </Fieldset>
+    ))}
+  </>
+);
+
+type Option = { id: number; name: string };
+export const FacilityFields: FC<{ v: Values; baths: Option[]; methods: Option[] }> = ({ v, baths, methods }) => {
+  const input = (key: string, field: Field) => <Input name={key} field={field} value={v[key]} />;
+  return (
+    <>
+      {SAUNA_TYPES.map(([t, l]) => (
+        <Fieldset title={l}>
+          {GENDERS.map(([g, gl]) => <div class="row"><b>{gl}</b>{SAUNA_FIELDS.map((x) => input(`sauna.${g}.${t}.${x.col}`, x))}</div>)}
+        </Fieldset>
+      ))}
+      <Fieldset title="水風呂">{GENDERS.map(([g, gl]) => <div class="row"><b>{gl}</b>{COLD_FIELDS.map((x) => input(`cold.${g}.${x.col}`, x))}</div>)}</Fieldset>
+      <Fieldset title="浴槽"><Checks name="bath_types" options={baths} value={v.bath_types} /></Fieldset>
+      <Fieldset title="決済手段"><Checks name="payment_methods" options={methods} value={v.payment_methods} /></Fieldset>
+      {SINGLE.map((s) => <Fieldset title={s.title}><div class="grid">{s.fields.map((x) => input(`${s.table}.${x.col}`, x))}</div></Fieldset>)}
+    </>
+  );
+};
 
 const Checks: FC<{ name: string; options: { id: number; name: string }[]; value: Values[string] | undefined }> = ({ name, options, value }) => {
   const on = String(value ?? '').split(',');
@@ -174,6 +218,7 @@ edit.get('/:id', async (c) => {
         <a href="/admin/stores">← 銭湯一覧へ</a>
         <span class={store.owner_confirmed_at ? 'tag' : 'tag alert'}>お店の確認：{store.owner_confirmed_at ? '確認済み' : '確認前'}</span>
         {store.status === 'pending' ? <span class="tag">確認中（公開していません）</span> : <a href={`/sento/${id}`} target="_blank">公開ページを開く</a>}
+        {' '}<a href={`/admin/content/${id}`}>お知らせ・イベント・写真</a>
       </div>
       <nav class="row" style="margin-bottom:10px">
         {TABS.map(([k, l]) => (k === tab ? <b>{l}</b> : <a href={`/admin/stores/${id}?tab=${k}`}>{l}</a>))}
@@ -184,23 +229,9 @@ edit.get('/:id', async (c) => {
         ) : tab === 'hours' ? (
           <HoursForm v={v} />
         ) : tab === 'price' ? (
-          PLANS.map(([p, l]) => (
-            <Fieldset title={`${l}料金`}>
-              <div class="row">{priceKeys().filter((k) => k.key.startsWith(`price.${p}.`)).map((k) => input(k.key, k.field))}</div>
-            </Fieldset>
-          ))
+          <PriceFields v={v} />
         ) : (
-          <>
-            {SAUNA_TYPES.map(([t, l]) => (
-              <Fieldset title={l}>
-                {GENDERS.map(([g, gl]) => <div class="row"><b>{gl}</b>{SAUNA_FIELDS.map((x) => input(`sauna.${g}.${t}.${x.col}`, x))}</div>)}
-              </Fieldset>
-            ))}
-            <Fieldset title="水風呂">{GENDERS.map(([g, gl]) => <div class="row"><b>{gl}</b>{COLD_FIELDS.map((x) => input(`cold.${g}.${x.col}`, x))}</div>)}</Fieldset>
-            <Fieldset title="浴槽"><Checks name="bath_types" options={baths!} value={v.bath_types} /></Fieldset>
-            <Fieldset title="決済手段"><Checks name="payment_methods" options={methods!} value={v.payment_methods} /></Fieldset>
-            {SINGLE.map((s) => <Fieldset title={s.title}><div class="grid">{s.fields.map((x) => input(`${s.table}.${x.col}`, x))}</div></Fieldset>)}
-          </>
+          <FacilityFields v={v} baths={baths!} methods={methods!} />
         )}
         <Save />
       </form>
@@ -252,18 +283,8 @@ edit.post('/:id/:kind', async (c) => {
   let values: Values;
   if (kind === 'basic') values = parseBasic(f, await basicFields(c), errors);
   else if (kind === 'hours') values = parseHours(f, errors);
-  else if (kind === 'price') {
-    values = parseKeys(f, priceKeys(), errors);
-    for (const [p, l] of PLANS) {
-      if (values[`price.${p}.adult`] === null && Object.entries(values).some(([k, v]) => k.startsWith(`price.${p}.`) && v !== null)) errors.push(`${l}料金は大人の金額を入力してください`);
-    }
-  } else {
-    values = parseKeys(f, facilityKeys(), errors);
-    for (const n of [1, 2]) {
-      if (values[`amenities.other_facility_${n}_fee`] !== null && values[`amenities.other_facility_${n}_name`] === null) errors.push(`その他設備${n}の名前を入力してください`);
-    }
-    for (const name of ['bath_types', 'payment_methods']) values[name] = f.all(name).map(Number).sort((a, b) => a - b).join(',') || null;
-  }
+  else if (kind === 'price') values = parsePrice(f, errors);
+  else values = parseFacility(f, errors);
   if (errors.length) return done(c, id, kind, 'error', errors.join('、'));
   return apply(c, id, kind, values);
 });

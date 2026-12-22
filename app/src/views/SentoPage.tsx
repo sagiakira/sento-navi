@@ -262,7 +262,16 @@ export const SentoPage: FC<{ data: SentoData; clock: Clock; month: string; origi
             </div>
           </Section>
         </main>
-        <footer>© 銭湯ナビ（仮）</footer>
+        <footer>
+          © 銭湯ナビ（仮）<br />
+          <a href={`/claim/${encodeURIComponent(s.id)}`}>オーナーの方へ（このお店の情報を編集する）</a>
+        </footer>
+        <script>{raw(`document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a[href]');
+  if (!a || !navigator.sendBeacon) return;
+  var kind = a.protocol === 'tel:' ? 'tel' : a.hostname === 'www.openstreetmap.org' ? 'map' : '';
+  if (kind) navigator.sendBeacon(${JSON.stringify(`/tap/${encodeURIComponent(s.id)}/`)} + kind);
+});`)}</script>
         <div class="sticky">
           {tel ? <a class="primary" href={tel}>電話する</a> : null}
           {map ? <a href={map} rel="noopener noreferrer" target="_blank">地図を見る</a> : null}

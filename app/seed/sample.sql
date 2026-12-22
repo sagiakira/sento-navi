@@ -102,3 +102,4 @@ INSERT INTO events (id, sento_id, title, event_date, event_end_date, start_time,
 INSERT INTO events (id, sento_id, title, event_date, event_end_date, start_time, end_time, category, fee_text, detail, reservation_required, reservation_note) VALUES ('e6', 'umenoyu', '初風呂（元日は朝8時から）', '2027-01-01', NULL, '08:00', '20:00', 'special', '入浴料のみ', '元日は朝8時から営業します。', 0, NULL);
 INSERT INTO owner_accounts (id, phone, role, display_name) VALUES ('dev-admin', '09000000000', 'admin', '開発用の管理者');
 INSERT INTO owner_accounts (id, phone, role, display_name) VALUES ('dev-staff', '09000000001', 'staff', '開発用のスタッフ');
+INSERT INTO owner_accounts (id, phone, role, sento_id, display_name) VALUES ('dev-owner', '09000000002', 'owner', 'umenoyu', '開発用のオーナー（梅の湯）');

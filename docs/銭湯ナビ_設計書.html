@@ -1043,7 +1043,7 @@
           <tr><td>　reject_reason</td><td class="mono">text</td><td>差し戻しの理由。status=rejected のときは必須</td></tr>
           <tr><td>　status</td><td class="mono">text</td><td>CHECK IN ('pending','approved','rejected') DEFAULT 'pending'</td></tr>
           <tr><td>　reviewed_by / reviewed_at</td><td class="mono">uuid / timestamptz</td><td>運営スタッフ</td></tr>
-          <tr><td>　created_account_id</td><td class="mono">uuid</td><td>FK → owner_accounts。承認時に発行したアカウント。NULL可</td></tr>
+          <tr><td>　created_account_id</td><td class="mono">uuid</td><td>FK → owner_accounts。承認時に発行したアカウント。NULL可。申請は公開ページの「オーナーの方へ」から。確認待ちは同じ番号で3件、同じ店舗で5件まで。承認した番号がすでに別の店舗のオーナーなら、2店舗を同じグループにして group_owner に切り替える</td></tr>
           <tr><td class="strong">update_logs</td><td></td><td class="opt">更新情報（運営管理画面の更新履歴。誰が・いつ・何を変えたか）</td></tr>
           <tr><td>　id</td><td class="mono">uuid</td><td>PK</td></tr>
           <tr><td>　sento_id</td><td class="mono">uuid</td><td>FK → sento, NOT NULL。索引 (sento_id, created_at)</td></tr>
@@ -1066,7 +1066,7 @@
           <tr><td class="strong">sessions</td><td></td><td class="opt">ログイン状態</td></tr>
           <tr><td>　token_hash</td><td class="mono">text</td><td>PK。端末の Cookie に入れるトークンのハッシュ</td></tr>
           <tr><td>　account_id</td><td class="mono">uuid</td><td>FK → owner_accounts, NOT NULL</td></tr>
-          <tr><td>　expires_at</td><td class="mono">timestamptz</td><td>NOT NULL。最後の利用から90日</td></tr>
+          <tr><td>　expires_at</td><td class="mono">timestamptz</td><td>NOT NULL。オーナーは最後の利用から90日。運営スタッフは12時間</td></tr>
           <tr><td>　revoked_at</td><td class="mono">timestamptz</td><td>ログアウト・無効化の日時。NULL可</td></tr>
           <tr><td>　created_at</td><td class="mono">timestamptz</td><td>NOT NULL</td></tr>
           <tr><td class="strong">notification_logs</td><td></td><td class="opt">料金の予告を送った記録（有料化の準備で追加する）</td></tr>

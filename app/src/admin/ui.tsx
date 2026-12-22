@@ -5,16 +5,17 @@ import type { Staff } from './auth';
 import type { Field, Value } from './fields';
 
 export type AdminEnv = {
-  Bindings: { DB: D1Database; DEV_SHOW_CODE?: string };
+  Bindings: { DB: D1Database; DEV_SHOW_CODE?: string; BUCKET: R2Bucket };
   Variables: { staff: Staff };
 };
 export type Ctx = Context<AdminEnv>;
 
-export const form = async (c: Ctx) => {
+export const form = async (c: { req: { formData: () => Promise<FormData> } }) => {
   const data = await c.req.formData();
   return {
     get: (name: string) => { const v = data.get(name); return typeof v === 'string' ? v : ''; },
     all: (name: string) => data.getAll(name).filter((v): v is string => typeof v === 'string'),
+    entries: () => [...(data as unknown as Iterable<[string, unknown]>)].filter((e): e is [string, string] => typeof e[1] === 'string'),
     file: (name: string) => { const v = data.get(name) as unknown; return v && typeof v !== 'string' ? (v as Blob) : null; },
   };
 };
@@ -48,7 +49,7 @@ th{background:#EFE9DA;white-space:nowrap}
 .tag.alert{background:#F7DDD6;color:#8E2F1C}
 `;
 
-const NAV = [['stores', '銭湯一覧'], ['logs', '更新情報'], ['import', 'データ取り込み'], ['master', 'マスタ管理'], ['accounts', 'アカウント']] as const;
+const NAV = [['stores', '銭湯一覧'], ['claims', 'オーナー申請'], ['logs', '更新情報'], ['import', 'データ取り込み'], ['master', 'マスタ管理'], ['accounts', 'アカウント']] as const;
 
 export const Page: FC<PropsWithChildren<{ title: string; staff?: Staff; current?: string; ok?: string | undefined; error?: string | undefined }>> = (p) => (
   <html lang="ja">

@@ -6,6 +6,7 @@ import { toCsv } from './csv';
 import { edit } from './edit';
 import { all, insert, logRow } from './data';
 import { CATEGORY, OPERATOR, STATUS } from './fields';
+import { review } from './review';
 import { tools } from './tools';
 import { Page, form, type AdminEnv, type Ctx } from './ui';
 
@@ -207,3 +208,4 @@ admin.post('/stores/bulk', async (c) => {
 
 admin.route('/stores', edit);
 admin.route('/', tools);
+admin.route('/', review);

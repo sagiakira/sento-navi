@@ -4,7 +4,7 @@ import { iso } from './auth';
 import { BASIC, COLD_FIELDS, GENDERS, PLANS, PRICE_FIELDS, SAUNA_FIELDS, SAUNA_TYPES, SEASON_FIELDS, SINGLE, labelOf, type Value, type Values } from './fields';
 
 export type Kind = 'basic' | 'hours' | 'price' | 'facility';
-export type Actor = { type: 'staff'; id: string } | { type: 'import'; id: null };
+export type Actor = { type: 'staff' | 'owner'; id: string } | { type: 'import'; id: null };
 type Row = Record<string, Value>;
 
 export const all = async <T = Row>(db: D1Database, sql: string, ...args: Value[]): Promise<T[]> =>
@@ -134,7 +134,7 @@ export const changedKeys = (before: Values, after: Values): string[] => Object.k
 
 const show = (x: Value | undefined) => (x == null ? '未登録' : String(x).length > 40 ? `${String(x).slice(0, 40)}…` : String(x));
 
-export function logRow(sentoId: string, kind: Kind, before: Values, after: Values, keys: string[], actor: Actor, summary?: string): Row {
+export function logRow(sentoId: string, kind: string, before: Values, after: Values, keys: string[], actor: Actor, summary?: string): Row {
   const only = (v: Values) => Object.fromEntries(keys.map((k) => [k, v[k] ?? null]));
   const text = summary ?? keys.map((k) => `${labelOf(k)}：${show(before[k])} → ${show(after[k])}`).join('、');
   // 店舗名・住所・区分の変更は、運営以外によるものに「要確認」を付ける
@@ -153,8 +153,22 @@ export async function save(db: D1Database, id: string, kind: Kind, next: Values,
   const after = { ...before, ...next };
   const keys = changedKeys(before, after);
   if (!keys.length) return false;
-  await db.batch([...write(db, id, kind, after), insert(db, 'update_logs', [logRow(id, kind, before, after, keys, actor)])]);
+  const record = actor.type === 'owner' ? await mergeLog(db, id, kind, before, after, keys, actor) : [insert(db, 'update_logs', [logRow(id, kind, before, after, keys, actor)])];
+  await db.batch([...write(db, id, kind, after), ...record]);
   return true;
+}
+
+/** 直前の記録が同じオーナーの未確認の変更なら、まとめる。元の値に戻ったら行を残さない */
+async function mergeLog(db: D1Database, id: string, kind: Kind, before: Values, after: Values, keys: string[], actor: Actor) {
+  const [last] = await all(db, 'SELECT * FROM update_logs WHERE sento_id = ? AND kind = ? ORDER BY created_at DESC, rowid DESC LIMIT 1', id, kind);
+  const same = last && last.actor_type === 'owner' && last.actor_id === actor.id && last.status === 'applied' && !last.reviewed_at && last.before_value &&
+    keys.some((k) => k in (JSON.parse(String(last.after_value)) as Values));
+  if (!same) return [insert(db, 'update_logs', [logRow(id, kind, before, after, keys, actor)])];
+  const first = { ...before, ...(JSON.parse(String(last.before_value)) as Values) };
+  const touched = [...new Set([...Object.keys(JSON.parse(String(last.after_value)) as Values), ...keys])];
+  const final = changedKeys(first, Object.fromEntries(touched.map((k) => [k, after[k] ?? null])));
+  const remove = db.prepare('DELETE FROM update_logs WHERE id = ?').bind(String(last.id));
+  return final.length ? [remove, insert(db, 'update_logs', [logRow(id, kind, first, after, final, actor)])] : [remove];
 }
 
 /** 更新を元に戻す。その後に同じ項目が変わっていたら戻さない */

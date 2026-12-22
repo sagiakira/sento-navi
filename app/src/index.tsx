@@ -1,14 +1,17 @@
 import { Hono, type Context } from 'hono';
 import { admin } from './admin/app';
+import { claim } from './claim';
+import { owner } from './owner/app';
 import { LIST_TTL_SECONDS, cached } from './lib/cache';
 import { jstClock, weekdayOf, type Clock } from './lib/hours';
 import { loadList, loadPrefectures, toCards } from './lib/list';
 import { idOfSlug, slugOf } from './lib/prefectures';
+import { count, isBot } from './lib/stats';
 import { loadSento } from './lib/sento';
 import { SentoPage } from './views/SentoPage';
 import { PrefPage, TopPage } from './views/search';
 
-type Env = { Bindings: { DB: D1Database; ALLOW_DEBUG_CLOCK?: string; DEV_SHOW_CODE?: string } };
+type Env = { Bindings: { DB: D1Database; BUCKET: R2Bucket; ALLOW_DEBUG_CLOCK?: string; DEV_SHOW_CODE?: string } };
 
 const app = new Hono<Env>();
 const originOf = (c: Context<Env>) => new URL(c.req.url).origin;
@@ -23,11 +26,34 @@ const prefectures = (c: Context<Env>) => cached('prefectures', () => loadPrefect
 
 // 運営管理画面（都道府県ページの /:slug より前に置く）
 app.route('/admin', admin);
+app.route('/owner', owner);
+app.route('/claim', claim);
+
+// 写真の配信。DB に行がある写真だけを返す（本人確認の資料はここからは読めない）
+app.get('/files/photos/:sid/:id', async (c) => {
+  const { sid, id } = c.req.param();
+  const found = await c.env.DB.prepare('SELECT 1 AS n FROM photos WHERE id = ? AND sento_id = ?').bind(id, sid).first();
+  const file = found ? await c.env.BUCKET.get(`photos/${sid}/${id}`) : null;
+  if (!file) return c.text('ページが見つかりません', 404);
+  return c.body(await file.arrayBuffer(), 200, {
+    'Content-Type': file.httpMetadata?.contentType ?? 'application/octet-stream',
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'public, max-age=3600',
+  });
+});
+
+// 電話と地図のボタンが押された回数。ほかのサイトからは数えさせない
+app.post('/tap/:id/:kind{tel|map}', async (c) => {
+  if (c.req.header('Origin') === originOf(c)) {
+    await count(c.env.DB, c.req.param('id'), clockOf(c).date, c.req.param('kind') === 'tel' ? 'tel_taps' : 'map_taps');
+  }
+  return c.body(null, 204);
+});
 
 app.get('/', async (c) => c.html(<TopPage prefectures={await prefectures(c)} origin={originOf(c)} locate />));
 app.get('/all', async (c) => c.html(<TopPage prefectures={await prefectures(c)} origin={originOf(c)} locate={false} />));
 
-app.get('/robots.txt', (c) => c.text(`User-agent: *\nDisallow: /admin\nAllow: /\nSitemap: ${originOf(c)}/sitemap.xml\n`));
+app.get('/robots.txt', (c) => c.text(`User-agent: *\nDisallow: /admin\nDisallow: /owner\nDisallow: /claim\nAllow: /\nSitemap: ${originOf(c)}/sitemap.xml\n`));
 
 app.get('/sitemap.xml', async (c) => {
   const published = (await prefectures(c)).filter((p) => p.is_published);
@@ -46,6 +72,8 @@ app.get('/sento/:id', async (c) => {
   if (!data) return c.text('ページが見つかりません', 404);
   const asked = c.req.query('month') ?? '';
   const month = /^20\d{2}-(0[1-9]|1[0-2])$/.test(asked) ? asked : clock.date.slice(0, 7);
+  // 月の切り替えと、検索エンジンなどの機械は数えない。数えられなくても表示は続ける
+  if (!asked && !isBot(c.req.header('User-Agent'))) await count(c.env.DB, data.sento.id, clock.date, 'page_views').catch(() => {});
   return c.html(<SentoPage data={data} clock={clock} month={month} origin={originOf(c)} />);
 });
 
