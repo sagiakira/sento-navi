@@ -61,6 +61,25 @@ footer{padding-top:56px;padding-bottom:40px;font-size:12px;color:#5B5648}
   .card{padding:14px}
   .card h3{font-size:18px}
 }
+/* PC（広い画面）：画面幅いっぱいに使い、条件を上に詰め、一覧を1店1行で多く表示する */
+@media (min-width:900px){
+  body.wide .wrap{max-width:none;padding-left:32px;padding-right:32px}
+  body.wide main.wrap{gap:8px;padding-top:12px}
+  body.wide .logo{min-height:52px}
+  body.wide h1{font-size:24px}
+  body.wide h2{font-size:16px}
+  body.wide .controls{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:8px 16px}
+  body.wide .controls>b{font-size:13px}
+  body.wide .chip{min-height:32px;padding:0 12px;font-size:12px}
+  body.wide .cards{grid-template-columns:1fr;gap:6px}
+  body.wide .card{display:grid;grid-template-columns:minmax(260px,2fr) minmax(280px,2.2fr) minmax(200px,1.6fr) minmax(160px,1.4fr) auto;align-items:center;gap:4px 20px;padding:8px 16px}
+  body.wide .card h3{font-size:17px}
+  body.wide .head{justify-content:flex-start;gap:12px}
+  body.wide .more{min-height:32px;white-space:nowrap}
+  body.wide .pr-top .items{grid-template-columns:repeat(4,1fr)}
+  body.wide .pr-top .box{padding:8px 12px}
+  body.wide footer{padding-top:24px}
+}
 `;
 
 export const PR_CSS = `

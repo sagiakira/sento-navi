@@ -17,7 +17,7 @@ const SORTS = [['near', '近い順'], ['rec', 'おすすめ順'], ['price', '料
 const TAGS = [['sauna', 'サウナ'], ['cold', '水風呂'], ['outdoor', '露天風呂'], ['parking', '駐車場'], ['towel', 'レンタルタオル'], ['late', '深夜営業'], ['pub', '公営']] as const;
 const LABEL = { open: '今営業中', outside: '営業時間外', closed: '本日定休日', temporary: '臨時休業', unknown: '時間未登録' } as const;
 
-const Layout: FC<PropsWithChildren<{ title: string; description: string; canonical: string; jsonld?: unknown }>> = (p) => (
+const Layout: FC<PropsWithChildren<{ title: string; description: string; canonical: string; jsonld?: unknown; wide?: boolean }>> = (p) => (
   <html lang="ja">
     <head>
       <meta charset="utf-8" />
@@ -30,7 +30,7 @@ const Layout: FC<PropsWithChildren<{ title: string; description: string; canonic
       <style>{raw(SEARCH_CSS + PR_CSS)}</style>
       {p.jsonld ? <JsonLd data={p.jsonld} /> : null}
     </head>
-    <body>
+    <body class={p.wide ? 'wide' : undefined}>
       <header><div class="wrap"><a class="logo" href="/">銭湯ナビ<small>街の銭湯を探す</small></a></div></header>
       {p.children}
       <footer class="wrap">© {SITE}<br />位置情報：<a href="https://www.gsi.go.jp/" rel="noopener noreferrer" target="_blank">国土地理院</a>の住所検索をもとに作成<br />アイコン：<a href="https://github.com/jdecked/twemoji" rel="noopener noreferrer" target="_blank">Twemoji</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" rel="noopener noreferrer" target="_blank">CC BY 4.0</a>）</footer>
@@ -41,7 +41,7 @@ const Layout: FC<PropsWithChildren<{ title: string; description: string; canonic
 export const TopPage: FC<{ prefectures: PrefectureRow[]; origin: string; locate: boolean }> = ({ prefectures, origin, locate }) => {
   const regions = [...new Set(prefectures.map((p) => p.region))];
   return (
-    <Layout title={`全国の銭湯を都道府県から探す｜${SITE}`} description="都道府県ごとに銭湯・スーパー銭湯を探せます。営業時間、料金、サウナや水風呂などの設備を確認できます。" canonical={`${origin}/all`}>
+    <Layout title={`全国の銭湯を都道府県から探す｜${SITE}`} description="都道府県ごとに銭湯・スーパー銭湯を探せます。営業時間、料金、サウナや水風呂などの設備を確認できます。" canonical={`${origin}/all`} wide>
       {locate ? (
         <div id="wait" class="wrap" hidden>
           <div class="box wait">
@@ -99,6 +99,7 @@ export const PrefPage: FC<{ pref: PrefectureRow; cards: Card[]; origin: string; 
       title={`${pref.name}の銭湯・スーパー銭湯${live ? `一覧（${cards.length}軒）` : ''}｜${SITE}`}
       description={live ? `${pref.name}の銭湯・スーパー銭湯を、今営業中・サウナ・水風呂・駐車場などの条件で探せます。営業時間と料金も掲載しています。` : `${pref.name}の銭湯は掲載の準備中です。`}
       canonical={url}
+      wide
       jsonld={[
         { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
           { '@type': 'ListItem', position: 1, name: '全国', item: `${origin}/all` },
