@@ -36,7 +36,7 @@ main.wrap{display:flex;flex-direction:column;gap:16px;padding-top:24px}
 .label{font-size:12px;color:#5B5648}
 html:not(.js) .js-only{display:none}
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
-.card{display:flex;flex-direction:column;gap:8px;padding:16px 20px;min-width:0}
+.card{position:relative;display:flex;flex-direction:column;gap:8px;padding:16px 20px;min-width:0}
 .head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .card h3{display:inline;margin:0 8px 0 0;font-size:20px}
 .badge{padding:2px 8px;border-radius:6px;background:#1D6660;color:#fff;font-size:11px;font-weight:700;white-space:nowrap}
@@ -48,6 +48,10 @@ html:not(.js) .js-only{display:none}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tags span{padding:2px 10px;border-radius:999px;background:#EFE5D2;font-size:12px}
 .more{display:inline-flex;align-items:center;min-height:44px;font-weight:700;font-size:14px}
+/* カード（行）のどこをクリックしても詳細ページへ移る（リンクの文字は出さず、リンクをカード全体に広げる） */
+.card .more{position:absolute;inset:0;min-height:0;font-size:0;border-radius:16px}
+.card .more:focus-visible{outline:2px solid #1D6660;outline-offset:2px}
+.card:hover{background:#FFF7EF;border-color:#CBB98F}
 footer{padding-top:56px;padding-bottom:40px;font-size:12px;color:#5B5648}
 @media (max-width:640px){
   .wrap{padding:0 16px}
@@ -72,10 +76,9 @@ footer{padding-top:56px;padding-bottom:40px;font-size:12px;color:#5B5648}
   body.wide .controls>b{font-size:13px}
   body.wide .chip{min-height:32px;padding:0 12px;font-size:12px}
   body.wide .cards{grid-template-columns:1fr;gap:6px}
-  body.wide .card{display:grid;grid-template-columns:minmax(260px,2fr) minmax(280px,2.2fr) minmax(200px,1.6fr) minmax(160px,1.4fr) auto;align-items:center;gap:4px 20px;padding:8px 16px}
+  body.wide .card{display:grid;grid-template-columns:minmax(260px,2fr) minmax(280px,2.2fr) minmax(200px,1.6fr) minmax(160px,1.4fr);align-items:center;gap:4px 20px;padding:8px 16px}
   body.wide .card h3{font-size:17px}
   body.wide .head{justify-content:flex-start;gap:12px}
-  body.wide .more{min-height:32px;white-space:nowrap}
   body.wide .pr-top .items{grid-template-columns:repeat(4,1fr)}
   body.wide .pr-top .box{padding:8px 12px}
   body.wide footer{padding-top:24px}

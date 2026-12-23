@@ -57,12 +57,12 @@ input{font-family:inherit}
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-size:12px;color:#5B5648">並び替え</span><sc-for list="{{sorts}}" as="o" hint-placeholder-count="3"><button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="{{o.style}}">{{o.label}}</button></sc-for></div>
       </div>
       <div style="font-size:14px"><b>{{listCount}}</b> 軒が見つかりました（全 {{cityCount}} 軒中）</div>
-      <div style="display:grid;grid-template-columns:1fr;gap:10px"><sc-for list="{{list}}" as="c" hint-placeholder-count="3"><div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0">
+      <div style="display:grid;grid-template-columns:1fr;gap:10px"><sc-for list="{{list}}" as="c" hint-placeholder-count="3"><div style="background:#FFFFFF;border:1px solid #E1D5B8;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0;position:relative">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0"><span style="font-family:'Shippori Mincho',serif;font-weight:700;font-size:18px">{{c.name}}</span><sc-if value="{{c.isSuper}}" hint-placeholder-val="{{ false }}"><span style="padding:2px 8px;border-radius:6px;background:#1D6660;color:#FFFFFF;font-size:11px;font-weight:700">スーパー銭湯</span></sc-if></span><span style="{{c.openStyle}}">{{c.openLabel}}</span></div>
         <div style="font-size:13px;color:#5B5648">{{c.area}}<span style="margin-left:8px;font-weight:700;color:#1D6660">{{c.dist}}</span></div>
         <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;font-weight:700"><span>{{c.hours}}</span><span>{{c.price}}</span></div>
         <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{c.tags}}" as="g" hint-placeholder-count="3"><span style="padding:2px 10px;border-radius:999px;background:#EFE5D2;font-size:12px">{{g.t}}</span></sc-for></div>
-        <a href="PublicMobile.dc.html" style="display:inline-flex;align-items:center;min-height:44px;font-weight:700;font-size:14px">詳細ページを見る ›</a>
+        <a href="PublicMobile.dc.html" aria-label="{{c.name}}の詳細ページを見る" style="position:absolute;top:0;right:0;bottom:0;left:0;font-size:0;border-radius:16px">詳細ページを見る</a>
       </div></sc-for></div>
       <sc-if value="{{listEmpty}}" hint-placeholder-val="{{ false }}"><div style="padding:32px 16px;text-align:center;background:#FFFFFF;border:1px solid #E1D5B8;border-radius:16px;line-height:1.8">条件に合う銭湯がありません。<br><button onClick="{{clear}}" style="margin-top:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #221F1A;background:#FFFFFF;font-weight:700">絞り込みを解除する</button></div></sc-if>
       <div style="font-size:12px;color:#5B5648;line-height:1.7">※「今営業中」は、上の日付と時刻で判定します。{{originNote}}モックアップでは、どの銭湯の「詳細ページ」も、梅の湯のページに移動します。掲載内容はサンプルです。</div>

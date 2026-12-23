@@ -158,7 +158,7 @@ export const PrefPage: FC<{ pref: PrefectureRow; cards: Card[]; origin: string; 
                   <div class="area">{pref.name}{c.municipality}{c.walk != null ? `・駅から徒歩${c.walk}分` : ''}<span class="dist">県の中心から約{formatKm(km(c))}km</span></div>
                   <div class="facts"><span>{c.hours}</span><span>大人 {c.price}円</span></div>
                   <div class="tags">{TAGS.filter(([k]) => c[k]).map(([, label]) => <span>{label}</span>)}</div>
-                  <a class="more" href={`/sento/${c.id}`}>詳細ページを見る ›</a>
+                  <a class="more" href={`/sento/${c.id}`} aria-label={`${c.name}の詳細ページを見る`}>詳細ページを見る</a>
                 </article>
               ))}
             </div>
