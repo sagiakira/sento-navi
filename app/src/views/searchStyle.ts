@@ -37,8 +37,11 @@ main.wrap{display:flex;flex-direction:column;gap:16px;padding-top:24px}
 html:not(.js) .js-only{display:none}
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
 .card{position:relative;display:flex;flex-direction:column;gap:8px;padding:16px 20px;min-width:0}
-.head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.card h3{display:inline;margin:0 8px 0 0;font-size:20px}
+.head{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;align-items:center;gap:4px 8px}
+.head>span:first-child{display:contents}
+.card h3{grid-column:1;margin:0;font-size:20px}
+.head .badge{grid-column:2;justify-self:start}
+.head .status{grid-column:3;justify-self:end}
 .badge{padding:2px 8px;border-radius:6px;background:#1D6660;color:#fff;font-size:11px;font-weight:700;white-space:nowrap}
 .status{flex:none;padding:2px 10px;border-radius:999px;background:#CBB98F;font-size:11px;font-weight:700}
 .status.open{background:var(--accent);color:var(--accent-ink)}
@@ -79,10 +82,7 @@ footer{padding-top:56px;padding-bottom:40px;font-size:12px;color:#5B5648}
   body.wide .card{display:grid;grid-template-columns:minmax(260px,2fr) minmax(280px,2.2fr) minmax(200px,1.6fr) minmax(160px,1.4fr);align-items:center;gap:4px 20px;padding:8px 16px}
   body.wide .card h3{font-size:17px}
   /* 名前の長さに関係なく、「スーパー銭湯」と営業状況のバッジを同じ位置にそろえる */
-  body.wide .head{display:grid;grid-template-columns:minmax(0,1fr) 88px 80px;justify-content:stretch;gap:4px 10px}
-  body.wide .head>span:first-child{display:contents}
-  body.wide .head h3{grid-column:1;margin:0}
-  body.wide .head .badge{grid-column:2;justify-self:start}
+  body.wide .head{grid-template-columns:minmax(0,1fr) 88px 80px;gap:4px 10px}
   body.wide .head .status{grid-column:3;justify-self:start}
   body.wide .pr-top .items{grid-template-columns:repeat(4,1fr)}
   body.wide .pr-top .box{padding:8px 12px}
