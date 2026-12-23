@@ -1423,7 +1423,7 @@
         <thead><tr><th>場所</th><th>表示</th><th>できること</th></tr></thead>
         <tbody>
           <tr><td class="strong">オーナー管理画面</td><td>イベント一覧＋登録フォーム</td><td>タイトル・開催日・終了日（2日以上続く場合のみ）・開始/終了時刻・カテゴリ・料金・予約要否・詳細を入力して登録。中止・削除も可。保存と同時に公開。</td></tr>
-          <tr><td class="strong">各銭湯の公開ページ</td><td>月間カレンダー＋詳細パネル</td><td>時刻・タイトル入りのバーで表示（PC版は横幅いっぱい）。複数日イベントは日をまたぐ1本のバー。バーのホバーで詳細ポップアップ、クリックで詳細パネル。月の切り替え、今月のイベント一覧から選択も可。モバイル版はホバーがないためタップで下の詳細カードに表示し、バーの文字は小さく2行まで折り返す。</td></tr>
+          <tr><td class="strong">各銭湯の公開ページ</td><td>月間カレンダー＋詳細パネル</td><td>時刻・タイトル入りのバーで表示（PC版は横幅いっぱい）。複数日イベントは日をまたぐ1本のバー。バーのホバーで詳細ポップアップ、クリックで詳細パネル。月の切り替え、今月のイベント一覧から選択も可。モバイル版はホバーがないためタップで下の詳細カードに表示し、バーの文字は小さく2行まで折り返す。1日に重なるバーは3本まで表示し、超える分は「他N件」。</td></tr>
         </tbody>
       </table>
     </div>
@@ -1497,7 +1497,7 @@
       </div>
       <div class="card">
         <h3>データベース</h3>
-        <p>初期は Cloudflare D1（SQLite）。D1 には PostGIS がないため、位置は緯度・経度（<code>lat</code>／<code>lng</code>）の2列に持ち、(lat, lng) の複合索引で「現在地の周辺」を範囲検索で絞る。型は本書では PostgreSQL 表記で、D1 では uuid・timestamptz・jsonb・配列を text、boolean を integer に置き換える。規模が大きくなったら PostgreSQL / PostGIS へ移す。</p>
+        <p>初期は Cloudflare D1（SQLite）。D1 には PostGIS がないため、位置は緯度・経度（<code>lat</code>／<code>lng</code>）の2列に持ち、(lat, lng) の複合索引で「現在地の周辺」を範囲検索（バウンディングボックス）で絞る。型は本書では PostgreSQL 表記で書いており、D1 では uuid・timestamptz・jsonb・配列を text、boolean を integer に置き換える。CHECK 制約と部分 UNIQUE は SQLite でも使える。規模が大きくなったら PostgreSQL / PostGIS（<code>location</code> を geography(Point,4326) にして GiST 索引）へ移す。</p>
       </div>
       <div class="card">
         <h3>簡易HP商品</h3>
