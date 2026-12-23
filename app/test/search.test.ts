@@ -83,3 +83,14 @@ describe('サイトマップ', () => {
     expect((await get('/robots.txt')).body).toContain('Sitemap: http://localhost/sitemap.xml');
   });
 });
+
+describe('アイコン', () => {
+  it('/favicon.ico と /favicon.svg が SVG を返し、ページの head から読み込む', async () => {
+    for (const path of ['/favicon.ico', '/favicon.svg']) {
+      const { body, type } = await get(path);
+      expect(type).toContain('image/svg+xml');
+      expect(body).toContain('<svg');
+    }
+    expect((await get('/kanagawa')).body).toContain('rel="icon" href="/favicon.svg"');
+  });
+});

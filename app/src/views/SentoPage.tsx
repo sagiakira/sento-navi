@@ -96,6 +96,7 @@ export const SentoPage: FC<{ data: SentoData; clock: Clock; month: string; origi
     <html lang="ja">
       <head>
         <meta charset="utf-8" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{s.name}｜銭湯ナビ（仮）</title>
         <link rel="canonical" href={url} />
@@ -266,6 +267,7 @@ export const SentoPage: FC<{ data: SentoData; clock: Clock; month: string; origi
         <footer>
           © 銭湯ナビ（仮）<br />
           位置情報：<a href="https://www.gsi.go.jp/" rel="noopener noreferrer" target="_blank">国土地理院</a>の住所検索をもとに作成<br />
+          アイコン：<a href="https://github.com/jdecked/twemoji" rel="noopener noreferrer" target="_blank">Twemoji</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" rel="noopener noreferrer" target="_blank">CC BY 4.0</a>）<br />
           <a href={`/claim/${encodeURIComponent(s.id)}`}>オーナーの方へ（このお店の情報を編集する）</a>
         </footer>
         <script>{raw(`document.addEventListener('click', function (e) {

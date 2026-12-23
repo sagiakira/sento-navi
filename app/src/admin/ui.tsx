@@ -57,6 +57,7 @@ export const Page: FC<PropsWithChildren<{ title: string; staff?: Staff; current?
   <html lang="ja">
     <head>
       <meta charset="utf-8" />
+      <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="robots" content="noindex" />
       <title>{p.title}｜運営管理画面</title>

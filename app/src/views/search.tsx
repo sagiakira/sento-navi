@@ -21,6 +21,7 @@ const Layout: FC<PropsWithChildren<{ title: string; description: string; canonic
   <html lang="ja">
     <head>
       <meta charset="utf-8" />
+      <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <title>{p.title}</title>
       <meta name="description" content={p.description} />
@@ -32,7 +33,7 @@ const Layout: FC<PropsWithChildren<{ title: string; description: string; canonic
     <body>
       <header><div class="wrap"><a class="logo" href="/">銭湯ナビ<small>街の銭湯を探す</small></a></div></header>
       {p.children}
-      <footer class="wrap">© {SITE}<br />位置情報：<a href="https://www.gsi.go.jp/" rel="noopener noreferrer" target="_blank">国土地理院</a>の住所検索をもとに作成</footer>
+      <footer class="wrap">© {SITE}<br />位置情報：<a href="https://www.gsi.go.jp/" rel="noopener noreferrer" target="_blank">国土地理院</a>の住所検索をもとに作成<br />アイコン：<a href="https://github.com/jdecked/twemoji" rel="noopener noreferrer" target="_blank">Twemoji</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" rel="noopener noreferrer" target="_blank">CC BY 4.0</a>）</footer>
     </body>
   </html>
 );

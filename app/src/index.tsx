@@ -6,6 +6,7 @@ import { runBilling, sendNotices, sendPriceNotices } from './lib/billing';
 import { getNotifier, getProvider } from './lib/pay';
 import { owner } from './owner/app';
 import { LIST_TTL_SECONDS, cached } from './lib/cache';
+import { FAVICON_SVG } from './lib/favicon';
 import { jstClock, weekdayOf, type Clock } from './lib/hours';
 import { loadList, loadPrefectures, toCards } from './lib/list';
 import { loadPrSlots } from './lib/pr';
@@ -42,7 +43,7 @@ app.get('/pay/fake/card', (c) => {
   if (new URL(back, originOf(c)).origin !== originOf(c)) return c.text('戻り先が正しくありません', 400);
   const link = (kind: 'ok' | 'ng') => `${back}?ref=${encodeURIComponent(ref)}&customer=fake_${kind}_${crypto.randomUUID()}`;
   return c.html(
-    <html lang="ja"><head><meta charset="utf-8" /><meta name="robots" content="noindex" /><title>カード登録（開発用）</title></head>
+    <html lang="ja"><head><meta charset="utf-8" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" /><meta name="robots" content="noindex" /><title>カード登録（開発用）</title></head>
       <body style="font:17px sans-serif;max-width:520px;margin:24px auto;padding:0 16px">
         <h1>カード登録（開発用の画面）</h1>
         <p>本物の決済事業者の画面の代わりです。カード番号は入力しません。</p>
@@ -75,6 +76,11 @@ app.post('/tap/:id/:kind{tel|map}', async (c) => {
 
 app.get('/', async (c) => c.html(<TopPage prefectures={await prefectures(c)} origin={originOf(c)} locate />));
 app.get('/all', async (c) => c.html(<TopPage prefectures={await prefectures(c)} origin={originOf(c)} locate={false} />));
+
+// ブラウザが /favicon.ico を探しに来るので、同じ SVG を返す（長めにキャッシュする）
+const favicon = (c: Context) => c.body(FAVICON_SVG, 200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=604800' });
+app.get('/favicon.svg', favicon);
+app.get('/favicon.ico', favicon);
 
 app.get('/robots.txt', (c) => c.text(`User-agent: *\nDisallow: /admin\nDisallow: /owner\nDisallow: /claim\nAllow: /\nSitemap: ${originOf(c)}/sitemap.xml\n`));
 
