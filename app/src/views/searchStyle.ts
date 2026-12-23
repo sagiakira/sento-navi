@@ -78,7 +78,12 @@ footer{padding-top:56px;padding-bottom:40px;font-size:12px;color:#5B5648}
   body.wide .cards{grid-template-columns:1fr;gap:6px}
   body.wide .card{display:grid;grid-template-columns:minmax(260px,2fr) minmax(280px,2.2fr) minmax(200px,1.6fr) minmax(160px,1.4fr);align-items:center;gap:4px 20px;padding:8px 16px}
   body.wide .card h3{font-size:17px}
-  body.wide .head{justify-content:flex-start;gap:12px}
+  /* 名前の長さに関係なく、「スーパー銭湯」と営業状況のバッジを同じ位置にそろえる */
+  body.wide .head{display:grid;grid-template-columns:minmax(0,1fr) 88px 80px;justify-content:stretch;gap:4px 10px}
+  body.wide .head>span:first-child{display:contents}
+  body.wide .head h3{grid-column:1;margin:0}
+  body.wide .head .badge{grid-column:2;justify-self:start}
+  body.wide .head .status{grid-column:3;justify-self:start}
   body.wide .pr-top .items{grid-template-columns:repeat(4,1fr)}
   body.wide .pr-top .box{padding:8px 12px}
   body.wide footer{padding-top:24px}
