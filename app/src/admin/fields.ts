@@ -89,10 +89,10 @@ export const SINGLE: { table: string; title: string; fields: Field[] }[] = [
 
 export const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
-/** "9:00" → "09:00"。24時を超える時刻（25:00）も可。形式が違えば null */
+/** "9:00" → "09:00"。24時を超える時刻（25:00）も可で、36:00（翌正午）まで。形式が違えば null */
 export function parseTime(s: string): string | null {
   const m = /^(\d{1,2}):([0-5]\d)$/.exec(s.normalize('NFKC').trim());
-  if (!m || Number(m[1]) > 30) return null;
+  if (!m || Number(m[1]) > 36) return null;
   return `${m[1]!.padStart(2, '0')}:${m[2]}`;
 }
 

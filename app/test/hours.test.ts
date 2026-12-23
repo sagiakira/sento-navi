@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parseTime } from '../src/admin/fields';
 import { jstClock, judge, type HoursInput, type HoursRow } from '../src/lib/hours';
 
 // 平日 15:00〜25:00、土日 14:00〜24:00、月曜定休
@@ -40,6 +41,11 @@ describe('営業中の判定', () => {
     expect(at('2026-12-28', '01:30', { rows: late }).status).toBe('open');
     expect(at('2026-12-28', '02:00', { rows: late }).status).toBe('closed');
   });
+  it('翌朝9時（33:00）まで営業する店は、翌朝8時台も営業中', () => {
+    const long = rows.map((r) => ({ ...r, open_time: '10:00', close_time: '33:00', is_closed: 0 }));
+    expect(at('2026-12-19', '08:30', { rows: long }).status).toBe('open');
+    expect(at('2026-12-19', '09:00', { rows: long }).status).toBe('outside');
+  });
   it('閉店時刻が開店時刻より前なら、翌日の時刻とみなす', () => {
     const wrap = rows.map((r) => ({ ...r, close_time: '01:00' }));
     expect(at('2026-12-18', '23:00', { rows: wrap }).status).toBe('open');
@@ -61,5 +67,15 @@ describe('営業中の判定', () => {
   });
   it('日本時間に直す', () => {
     expect(jstClock(new Date('2026-12-17T16:30:00Z'))).toEqual({ date: '2026-12-18', minutes: 90 });
+  });
+});
+
+describe('営業時間の入力', () => {
+  it('24時を超える時刻は、36:00 まで入力できる', () => {
+    expect(parseTime('26:00')).toBe('26:00');
+    expect(parseTime('33:00')).toBe('33:00');
+    expect(parseTime('36:00')).toBe('36:00');
+    expect(parseTime('37:00')).toBeNull();
+    expect(parseTime('9:5')).toBeNull();
   });
 });
